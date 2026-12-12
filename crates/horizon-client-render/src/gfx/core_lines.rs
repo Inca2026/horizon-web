@@ -421,6 +421,7 @@ mod tests {
 
     #[test]
     fn a_pack_fragment_shader_colours_the_outline() {
+        let _gpu = crate::gfx::test_gpu::lock();
         let Some((device, queue)) = device() else {
             eprintln!("no GPU: skipping");
             return;
@@ -434,6 +435,7 @@ mod tests {
     /// is not used, and the outline draws natively, rather than failing at the draw.
     #[test]
     fn a_pack_block_bigger_than_vanillas_falls_back() {
+        let _gpu = crate::gfx::test_gpu::lock();
         let Some((device, _)) = device() else {
             return;
         };
@@ -450,6 +452,7 @@ mod tests {
     /// fragment shader.
     #[test]
     fn vanillas_lines_vertex_shader_takes_a_packs_fragment_shader() {
+        let _gpu = crate::gfx::test_gpu::lock();
         let root = std::env::var_os("HORIZON_RESOURCES")
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|| {
@@ -457,7 +460,7 @@ mod tests {
                     .join("../../.local/horizon-client")
                     .join(horizon_core::VANILLA_VERSION)
             });
-        let Ok(vertex) = std::fs::read_to_string(
+        let Ok(vertex) = horizon_os::fs::read_to_string(
             root.join("assets/minecraft/shaders/core/rendertype_lines.vsh"),
         ) else {
             eprintln!(
@@ -468,7 +471,7 @@ mod tests {
         };
         let include = |id: &str| {
             let (namespace, path) = id.split_once(':')?;
-            std::fs::read_to_string(root.join(format!("assets/{namespace}/{path}"))).ok()
+            horizon_os::fs::read_to_string(root.join(format!("assets/{namespace}/{path}"))).ok()
         };
         let program = crate::core_shader::translate_core(&vertex, RGB_FSH, &[], &include, &GLUE)
             .expect("vanilla's vertex shader translates");

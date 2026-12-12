@@ -9,7 +9,10 @@ fn biomes() -> Biomes {
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../.local/horizon-client/26.3")
         });
-    Biomes::load(&root).unwrap()
+    Biomes::load(&horizon_assets::resource_source::ResourceRoot::directory(
+        root.to_path_buf(),
+    ))
+    .unwrap()
 }
 
 /// A chunk whose every quart cell holds `biome`.
@@ -26,7 +29,7 @@ fn filled(cx: i32, cz: i32, biome: u16) -> Chunk {
 }
 
 #[test]
-#[ignore = "requires prepared 26.3 resources (HORIZON_MESH_TEST_RESOURCES or .local/horizon-client/26.3)"]
+#[ignore = "daily"]
 fn one_biome_shortcut_blends_like_the_full_square() {
     let biomes = biomes();
     let desert = biomes.id("minecraft:desert");
@@ -100,8 +103,7 @@ fn one_biome_shortcut_blends_like_the_full_square() {
                                     assert_eq!(
                                         fast.get(resolver, x, y, z),
                                         full.get(resolver, x, y, z),
-                                        "{name} resolver {} r{radius} at {x} {y} {z} of y{base_y}",
-                                        resolver as usize
+                                        "{name} resolver {resolver:?} r{radius} at {x} {y} {z} of y{base_y}"
                                     );
                                 }
                             }
@@ -117,14 +119,14 @@ fn one_biome_shortcut_blends_like_the_full_square() {
 fn pack(files: &[(&str, Vec<u8>)]) -> std::path::PathBuf {
     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let root = horizon_os::env::temp_dir().join(format!(
+    let root = std::env::temp_dir().join(format!(
         "horizon-mesher-colormap-{}-{n}",
-        horizon_os::process::id()
+        std::process::id()
     ));
     for (path, bytes) in files {
         let path = root.join(path);
-        horizon_os::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        horizon_os::fs::write(path, bytes).unwrap();
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, bytes).unwrap();
     }
     root
 }
@@ -166,7 +168,11 @@ fn a_polytone_colormap_tints_by_biome_and_keeps_the_biome_colour_where_transpare
         ),
     ]);
     let colormaps = vec![Arc::new(
-        crate::environment::Colormap::load(&root, "mypack:water").unwrap(),
+        crate::environment::Colormap::load(
+            &horizon_assets::resource_source::ResourceSource::directory(root.clone()),
+            "mypack:water",
+        )
+        .unwrap(),
     )];
     for (biome, expected) in [(1, 0xFF_0000), (0, 0x3F_76E4)] {
         let chunks: Vec<Vec<Chunk>> = (0..3)
@@ -179,7 +185,7 @@ fn a_polytone_colormap_tints_by_biome_and_keeps_the_biome_colour_where_transpare
         tints.water_colormap = Some(0);
         assert_eq!(tints.water(3, 4, 5), expected, "biome {biome}");
     }
-    horizon_os::fs::remove_dir_all(root).unwrap();
+    std::fs::remove_dir_all(root).unwrap();
 }
 
 #[test]
@@ -213,8 +219,12 @@ fn a_biome_colormap_blends_over_a_biome_edge_as_the_vanilla_water_tint_does() {
                 json.into_bytes(),
             ),
         ]);
-        let map = crate::environment::Colormap::load(&root, "mypack:water").unwrap();
-        horizon_os::fs::remove_dir_all(root).unwrap();
+        let map = crate::environment::Colormap::load(
+            &crate::resource_source::ResourceSource::directory(root.clone()),
+            "mypack:water",
+        )
+        .unwrap();
+        std::fs::remove_dir_all(root).unwrap();
         vec![Arc::new(map)]
     };
     let (desert, plains) = (biomes.id("minecraft:desert"), biomes.id("minecraft:plains"));
@@ -274,8 +284,13 @@ fn biome_colors_and_a_grass_block_colormap_replace_their_whole_biome_function() 
             br#"{"targets": ["minecraft:oak_leaves"], "colormap": "mypack:leaves"}"#.to_vec(),
         ),
     ]);
-    let modifiers = crate::environment::polytone_colormap_modifiers(&root);
-    let functions = biome_functions(&root, &modifiers);
+    let modifiers = crate::environment::polytone_colormap_modifiers(
+        &horizon_assets::resource_source::ResourceSource::directory(root.clone()),
+    );
+    let functions = biome_functions(
+        &horizon_assets::resource_source::ResourceSource::directory(root.clone()),
+        &modifiers,
+    );
     let tints: Vec<_> = functions.iter().map(|(t, _)| *t).collect();
     assert_eq!(tints.len(), 2);
     assert!(tints[0] == [Tint::Foliage] && tints[1] == [Tint::Water]);
@@ -289,7 +304,7 @@ fn biome_colors_and_a_grass_block_colormap_replace_their_whole_biome_function() 
     tints.colormaps = &colormaps;
     tints.water_colormap = Some(1);
     assert_eq!(tints.water(3, 4, 5), 0x00_FF00);
-    horizon_os::fs::remove_dir_all(root).unwrap();
+    std::fs::remove_dir_all(root).unwrap();
 }
 
 #[test]
@@ -312,10 +327,16 @@ fn only_a_colormap_that_ignores_the_height_is_shared_up_a_column() {
             br#"{"y_axis": "y_level"}"#.to_vec(),
         ),
     ]);
-    let load = |id| crate::environment::Colormap::load(&root, id).unwrap();
+    let load = |id| {
+        crate::environment::Colormap::load(
+            &horizon_assets::resource_source::ResourceSource::directory(root.clone()),
+            id,
+        )
+        .unwrap()
+    };
     assert!(load("mypack:flat").column);
     assert!(!load("mypack:tall").column);
-    horizon_os::fs::remove_dir_all(root).unwrap();
+    std::fs::remove_dir_all(root).unwrap();
 }
 
 /// Times a section's colormap tints with the freepack's kind of grass colormap (a biome id
@@ -340,7 +361,11 @@ fn colormap_tint_cost() {
         ),
     ]);
     let colormaps = vec![Arc::new(
-        crate::environment::Colormap::load(&root, "mypack:grass").unwrap(),
+        crate::environment::Colormap::load(
+            &horizon_assets::resource_source::ResourceSource::directory(root.clone()),
+            "mypack:grass",
+        )
+        .unwrap(),
     )];
     let chunks: Vec<Vec<Chunk>> = (0..3)
         .map(|rz| (0..3).map(|rx| filled(rx - 1, rz - 1, 0)).collect())
@@ -348,7 +373,7 @@ fn colormap_tint_cost() {
     let region: [[Option<&Chunk>; 3]; 3] =
         std::array::from_fn(|rz| std::array::from_fn(|rx| Some(&chunks[rz][rx])));
     let rounds = 50;
-    let start = horizon_os::time::Instant::now();
+    let start = std::time::Instant::now();
     let mut check = 0u64;
     for _ in 0..rounds {
         let mut tints = Tints::new(&region, &biomes, BiomeZoom::new(0), RADIUS, [0, 0, 64]);
@@ -363,5 +388,5 @@ fn colormap_tint_cost() {
     }
     let per = start.elapsed() / rounds;
     println!("{LAYERS} layers of 256 blended colormap tints: {per:?} (checksum {check})");
-    horizon_os::fs::remove_dir_all(root).unwrap();
+    std::fs::remove_dir_all(root).unwrap();
 }

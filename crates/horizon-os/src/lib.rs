@@ -4,34 +4,29 @@
 //! files fetched from the page's origin) and the browser's clocks, with the
 //! same API so call sites read the same on both.
 // The browser heap's per-thread caches (alloc.rs): the web build is on nightly.
-#![cfg_attr(target_arch = "wasm32", feature(thread_local, stdarch_wasm_atomic_wait))]
+#![cfg_attr(horizon_browser, feature(thread_local, stdarch_wasm_atomic_wait))]
 
-// The browser build runs its threads as Web Workers on shared memory, which
-// std only supports when it is rebuilt with atomics (web/build.sh).
-#[cfg(all(target_arch = "wasm32", not(target_feature = "atomics")))]
-compile_error!("the browser build needs threads: build it with web/build.sh");
-
-#[cfg(target_arch = "wasm32")]
+#[cfg(horizon_browser)]
 pub mod alloc;
 pub mod env;
 pub mod fs;
-#[cfg(target_arch = "wasm32")]
+#[cfg(horizon_browser)]
 pub mod net;
 mod size_classes;
-#[cfg(target_arch = "wasm32")]
+#[cfg(horizon_browser)]
 pub mod web;
-#[cfg(target_arch = "wasm32")]
+#[cfg(horizon_browser)]
 pub mod workers;
 
 /// Waits for `future`. On native, as long as it takes; on the web, where the
 /// page's only thread can't wait for the browser, `None` unless the future is
 /// ready on its first poll.
 pub fn block_on<F: std::future::Future>(future: F) -> Option<F::Output> {
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(horizon_browser))]
     {
         Some(pollster::block_on(future))
     }
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(horizon_browser)]
     {
         use std::task::{Context, Poll, Waker};
         let mut future = std::pin::pin!(future);
@@ -49,6 +44,9 @@ pub fn block_on<F: std::future::Future>(future: F) -> Option<F::Output> {
 /// on the web, where `std::time::Instant::now()` panics.
 pub mod time {
     pub use std::time::Duration;
+    #[cfg(not(horizon_browser))]
+    pub use std::time::{Instant, SystemTime, SystemTimeError, UNIX_EPOCH};
+    #[cfg(horizon_browser)]
     pub use web_time::{Instant, SystemTime, SystemTimeError, UNIX_EPOCH};
 
     /// The same moment as std's `SystemTime`, for libraries that take std's
@@ -59,11 +57,11 @@ pub mod time {
 
     /// std's `SystemTime` (from chrono) as this clock's: the identity on native.
     pub fn from_std(t: std::time::SystemTime) -> SystemTime {
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(not(horizon_browser))]
         {
             t
         }
-        #[cfg(target_arch = "wasm32")]
+        #[cfg(horizon_browser)]
         match t.duration_since(std::time::UNIX_EPOCH) {
             Ok(after) => UNIX_EPOCH + after,
             Err(before) => UNIX_EPOCH - before.duration(),
@@ -77,12 +75,12 @@ pub mod time {
 pub mod thread {
     pub use std::thread::*;
 
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(horizon_browser)]
     pub use crate::workers::{Builder, JoinHandle, Thread, available_parallelism, sleep, spawn};
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(horizon_browser)]
     pub use sequential::{Scope, ScopedJoinHandle, scope};
 
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(horizon_browser)]
     mod sequential {
         use std::marker::PhantomData;
 
@@ -145,7 +143,7 @@ pub mod sync {
     /// traps it), spins until the lock is free instead: use it for locks the
     /// page shares with workers, which hold them only briefly.
     pub fn lock<T: ?Sized>(mutex: &Mutex<T>) -> LockResult<MutexGuard<'_, T>> {
-        #[cfg(target_arch = "wasm32")]
+        #[cfg(horizon_browser)]
         if !can_wait() {
             loop {
                 match mutex.try_lock() {
@@ -160,7 +158,7 @@ pub mod sync {
 
     /// `lock.write()`, spinning on the page's thread as [`lock`] does.
     pub fn write<T: ?Sized>(lock: &RwLock<T>) -> LockResult<RwLockWriteGuard<'_, T>> {
-        #[cfg(target_arch = "wasm32")]
+        #[cfg(horizon_browser)]
         if !can_wait() {
             loop {
                 match lock.try_write() {
@@ -175,7 +173,7 @@ pub mod sync {
 
     /// `lock.read()`, spinning on the page's thread as [`lock`] does.
     pub fn read<T: ?Sized>(lock: &RwLock<T>) -> LockResult<RwLockReadGuard<'_, T>> {
-        #[cfg(target_arch = "wasm32")]
+        #[cfg(horizon_browser)]
         if !can_wait() {
             loop {
                 match lock.try_read() {
@@ -195,11 +193,11 @@ pub mod sync {
 
     /// `rx.recv_timeout(timeout)`.
     pub fn recv_timeout<T>(rx: &Receiver<T>, timeout: Duration) -> Result<T, RecvTimeoutError> {
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(not(horizon_browser))]
         {
             rx.recv_timeout(timeout)
         }
-        #[cfg(target_arch = "wasm32")]
+        #[cfg(horizon_browser)]
         {
             use std::sync::mpsc::TryRecvError;
             let deadline = crate::time::Instant::now() + timeout;
@@ -222,11 +220,11 @@ pub mod sync {
     /// sends shortly. The page's thread, which may not wait, looks again
     /// until the deadline instead of giving up at once.
     pub fn recv_reply<T>(rx: &Receiver<T>, timeout: Duration) -> Result<T, RecvTimeoutError> {
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(not(horizon_browser))]
         {
             rx.recv_timeout(timeout)
         }
-        #[cfg(target_arch = "wasm32")]
+        #[cfg(horizon_browser)]
         {
             if can_wait() {
                 return recv_timeout(rx, timeout);
@@ -277,7 +275,7 @@ pub mod sync {
     where
         F: FnMut(&mut T) -> bool,
     {
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(not(horizon_browser))]
         {
             let _ = mutex;
             let (guard, result) = condvar
@@ -285,7 +283,7 @@ pub mod sync {
                 .unwrap_or_else(|e| e.into_inner());
             (guard, result.timed_out())
         }
-        #[cfg(target_arch = "wasm32")]
+        #[cfg(horizon_browser)]
         {
             let (mut guard, mut condition) = (guard, condition);
             let deadline = crate::time::Instant::now() + timeout;
@@ -305,7 +303,7 @@ pub mod sync {
         }
     }
 
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(horizon_browser)]
     fn can_wait() -> bool {
         crate::workers::in_worker()
     }
@@ -313,10 +311,10 @@ pub mod sync {
 
 /// The process. The page has one game and no process id: 1.
 pub mod process {
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(horizon_browser))]
     pub use std::process::id;
 
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(horizon_browser)]
     pub fn id() -> u32 {
         1
     }

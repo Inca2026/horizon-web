@@ -11,24 +11,28 @@
 //!     runs. The content mods' biome modifiers (`biome-modifiers.json`) are
 //!     the client's, so they are not applied, and a warning says so.
 use horizon_core::position::ChunkPos;
-use horizon_os::{fs, time::Instant};
-use horizon_world::{
-    DATA_VERSION,
-    heightmap::HeightmapType,
-    nbt::Tag,
-    registry::BlockRegistry,
-    worldgen::generator::{
-        DecorateStats, GeneratorData, GeneratorWorker, OverworldGenerator, ProtoChunk, StageTimings,
-    },
-};
 use serde_json::Value;
 use std::{
     collections::BTreeMap,
+    fs,
     io::{BufRead, BufReader},
     path::{Path, PathBuf},
     sync::{
         Mutex,
         atomic::{AtomicUsize, Ordering},
+    },
+    time::Instant,
+};
+use {
+    horizon_core::nbt::Tag,
+    horizon_world::{
+        DATA_VERSION,
+        heightmap::HeightmapType,
+        registry::BlockRegistry,
+        worldgen::generator::{
+            DecorateStats, GeneratorData, GeneratorWorker, OverworldGenerator, ProtoChunk,
+            StageTimings,
+        },
     },
 };
 #[path = "datapacks/reader.rs"]
@@ -337,8 +341,10 @@ fn main() -> Result<(), Error> {
                 resources.join("biome-modifiers.json").display()
             );
         }
-        let ov =
-            pack_reader::overrides(&datapacks.iter().map(|p| p.as_path()).collect::<Vec<_>>())?;
+        let (ov, _) = pack_reader::overrides(
+            &datapacks.iter().map(|p| p.as_path()).collect::<Vec<_>>(),
+            None,
+        )?;
         let data = GeneratorData::load_with(&resources.join("worldgen"), registry, &ov)?;
         for warning in data.warnings() {
             eprintln!("data pack worldgen: {warning}");
@@ -396,7 +402,7 @@ fn main() -> Result<(), Error> {
     let timings = Mutex::new(Vec::new());
     let cpu = cpu_seconds();
     let start = Instant::now();
-    horizon_os::thread::scope(|scope| -> Result<(), Error> {
+    std::thread::scope(|scope| -> Result<(), Error> {
         let handles = (0..threads)
             .map(|_| {
                 scope.spawn(|| -> Result<(), Error> {
@@ -427,11 +433,11 @@ fn main() -> Result<(), Error> {
         cpu_elapsed * 1000. / count as f64
     );
     let timings = timings.into_inner().unwrap();
-    let per_chunk = |f: fn(&StageTimings) -> horizon_os::time::Duration| {
+    let per_chunk = |f: fn(&StageTimings) -> std::time::Duration| {
         timings
             .iter()
             .map(f)
-            .sum::<horizon_os::time::Duration>()
+            .sum::<std::time::Duration>()
             .as_secs_f64()
             * 1000.
             / count as f64
@@ -486,7 +492,7 @@ fn main() -> Result<(), Error> {
             decorated += regions.len();
             let queue = Mutex::new(regions);
             let done = Mutex::new(Vec::new());
-            horizon_os::thread::scope(|scope| -> Result<(), Error> {
+            std::thread::scope(|scope| -> Result<(), Error> {
                 let handles = (0..threads)
                     .map(|_| {
                         scope.spawn(|| -> Result<(), Error> {
@@ -685,12 +691,12 @@ fn snapshot(chunks: &[Option<ProtoChunk>], path: &Path, phase: &str) -> Result<(
         for (position, tag) in &chunk.block_entities {
             writeln!(out, "blockentity {position:?}")?;
             let bytes =
-                horizon_world::nbt::write_network(&Tag::Compound(tag.clone()), Default::default())?;
+                horizon_core::nbt::write_network(&Tag::Compound(tag.clone()), Default::default())?;
             out.write_all(&(bytes.len() as u64).to_le_bytes())?;
             out.write_all(&bytes)?;
         }
         let entities = Tag::List(chunk.entities.iter().cloned().map(Tag::Compound).collect());
-        let bytes = horizon_world::nbt::write_network(&entities, Default::default())?;
+        let bytes = horizon_core::nbt::write_network(&entities, Default::default())?;
         out.write_all(&(bytes.len() as u64).to_le_bytes())?;
         out.write_all(&bytes)?;
     }

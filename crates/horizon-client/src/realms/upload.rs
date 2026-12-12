@@ -387,12 +387,14 @@ mod tests {
     use super::*;
 
     fn world_dir(name: &str) -> PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("realms-upload-test-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(dir.join("region")).unwrap();
-        std::fs::write(dir.join("level.dat"), b"nbt").unwrap();
-        std::fs::write(dir.join("region/r.0.0.mca"), vec![7u8; 600]).unwrap();
+        let dir = horizon_os::env::temp_dir().join(format!(
+            "realms-upload-test-{}-{name}",
+            horizon_os::process::id()
+        ));
+        let _ = horizon_os::fs::remove_dir_all(&dir);
+        horizon_os::fs::create_dir_all(dir.join("region")).unwrap();
+        horizon_os::fs::write(dir.join("level.dat"), b"nbt").unwrap();
+        horizon_os::fs::write(dir.join("region/r.0.0.mca"), vec![7u8; 600]).unwrap();
         dir
     }
 
@@ -445,8 +447,8 @@ mod tests {
                 ("world/region/r.0.0.mca".to_owned(), 600),
             ]
         );
-        assert!(std::fs::metadata(archive.path()).unwrap().len() > 0);
-        let _ = std::fs::remove_dir_all(&dir);
+        assert!(horizon_os::fs::metadata(archive.path()).unwrap().len() > 0);
+        let _ = horizon_os::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -458,7 +460,7 @@ mod tests {
             pack_world(&dir, &progress).unwrap_err(),
             UploadError::Cancelled
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _ = horizon_os::fs::remove_dir_all(&dir);
     }
 
     #[test]

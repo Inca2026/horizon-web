@@ -111,6 +111,7 @@ pub(super) fn buttons(state: &State, w: f32, h: f32) -> Vec<Button> {
         label: label.into(),
         enabled,
         id,
+        agent_id: None,
         icon: None,
         trailing: None,
         action: None,

@@ -7,11 +7,14 @@
 // The browser's stand-in for ureq: the same calls, every request failing as if offline.
 #[cfg(target_arch = "wasm32")]
 extern crate horizon_ureq_web as ureq;
+pub mod biome_regions;
 pub mod chat_guard;
+pub mod durable;
 pub mod duration;
 pub mod eula;
-pub mod java_properties;
 pub mod json;
+pub mod mod_http;
+pub mod old_users;
 pub mod private_file;
 pub mod profiles;
 pub mod properties;

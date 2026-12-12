@@ -4,11 +4,11 @@
 //! them are kept.
 use crate::{
     Result,
-    adapter::ids,
+    adapter::{ids, pinned_ids::particle_type},
     buf::{Codec, Reader, Writer},
     item::{Slot, Stack, Template},
 };
-use horizon_world::nbt::Tag;
+use horizon_core::nbt::Tag;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
@@ -58,10 +58,7 @@ pub struct Profile {
 /// `ByteBufCodecs.GAME_PROFILE_PROPERTIES`.
 fn read_properties(r: &mut Reader) -> Result<Vec<crate::packets::login::Property>> {
     use crate::buf::Codec;
-    let n = r.count(16)?;
-    (0..n)
-        .map(|_| crate::packets::login::Property::read(r))
-        .collect()
+    r.collect(16, crate::packets::login::Property::read)
 }
 fn write_properties(p: &[crate::packets::login::Property], w: &mut Writer) {
     use crate::buf::Codec;
@@ -182,6 +179,37 @@ pub enum PositionSource {
     Entity { id: i32, y_offset: f32 },
 }
 impl Particle {
+    /// A native mod's particle travels as `MOD_PARTICLE_ID` (-1) plus its name.
+    /// Vanilla reads the id with `IdMap.byIdOrThrow`, which throws on -1 and
+    /// drops the connection, so such a particle may only go to Horizon clients.
+    pub fn horizon_only(&self) -> bool {
+        matches!(self.data, Some(ParticleData::Mod(_)))
+    }
+    /// A pinned particle as a client through 1.21.8 knows it: `effect`, `instant_effect`, `dragon_breath` and
+    /// `flash` have no options there (1.21.9 added them), so they carry none.
+    pub fn without_plain_options(&mut self) {
+        if self.has_options_from_1_21_9()
+            && matches!(
+                self.data,
+                Some(
+                    ParticleData::Scalar(_) | ParticleData::ColorPower(..) | ParticleData::Color(_)
+                )
+            )
+        {
+            self.data = None;
+        }
+    }
+    /// `dragon_breath`, `effect`, `instant_effect` and `flash`: the particles that gained options in 1.21.9
+    /// (`PowerParticleOption`, `SpellParticleOption`, and the colour of `flash`).
+    fn has_options_from_1_21_9(&self) -> bool {
+        matches!(
+            self.id,
+            particle_type::DRAGON_BREATH
+                | particle_type::EFFECT
+                | particle_type::INSTANT_EFFECT
+                | particle_type::FLASH
+        )
+    }
     pub fn read(r: &mut Reader) -> Result<Particle> {
         let id = r.varint()?;
         let id = if matches!(
@@ -219,6 +247,10 @@ impl Particle {
         // `minecraft:particle_type` registry order as of 26.3.
         let data = match id {
             1 | 2 | 36 | 121 | 125 => Some(ParticleData::State(ids::block_state(r.varint()?))),
+            // 1.21.8 and older send `flash` without its colour: white, as the pinned version defaults it.
+            particle_type::FLASH if ids::quirks().simple_spell_particles => {
+                Some(ParticleData::Color(-1))
+            }
             28 | 46 | 52 => Some(ParticleData::Color(r.i32()?)),
             21 => {
                 let color = if ids::quirks().components_before_1_21_2 {
@@ -247,7 +279,7 @@ impl Particle {
                     },
                 ))
             }
-            23 | 56 => {
+            particle_type::EFFECT | particle_type::INSTANT_EFFECT => {
                 if ids::quirks().simple_spell_particles {
                     Some(ParticleData::ColorPower(-1, 1.0))
                 } else {
@@ -255,8 +287,10 @@ impl Particle {
                     Some(ParticleData::ColorPower(color, r.f32()?))
                 }
             }
-            15 if ids::quirks().simple_spell_particles => Some(ParticleData::Scalar(1.0)),
-            15 | 48 => Some(ParticleData::Scalar(r.f32()?)),
+            particle_type::DRAGON_BREATH if ids::quirks().simple_spell_particles => {
+                Some(ParticleData::Scalar(1.0))
+            }
+            particle_type::DRAGON_BREATH | 48 => Some(ParticleData::Scalar(r.f32()?)),
             115 => Some(ParticleData::Delay(r.varint()?)),
             59 => {
                 let at = [r.f64()?, r.f64()?, r.f64()?];
@@ -308,6 +342,10 @@ impl Particle {
     pub fn write(&self, w: &mut Writer) {
         w.varint(self.id);
         let Some(data) = &self.data else { return };
+        // A client through 1.21.8 has no options on these (`read` fills in defaults when it reads them back).
+        if self.has_options_from_1_21_9() && ids::quirks_written().simple_spell_particles {
+            return;
+        }
         // Written for a client before 1.21.2: dust colors are three floats (the reverse of `legacy_rgb`).
         let legacy = matches!(ids::active(), Some((ids, ids::Way::Down)) if ids.quirks.components_before_1_21_2);
         match data {
@@ -337,7 +375,10 @@ impl Particle {
             ParticleData::Trail(at, c, d) => {
                 at.iter().for_each(|v| w.f64(*v));
                 w.i32(*c);
-                w.varint(*d);
+                // 1.21.4 added the duration.
+                if !ids::quirks_written().trail_without_duration {
+                    w.varint(*d);
+                }
             }
             ParticleData::Item(s) => Template::write(s, w),
             ParticleData::Mod(name) => w.string(name),
@@ -491,8 +532,9 @@ fn read_value(kind: i32, r: &mut Reader) -> Result<Option<Value>> {
         RESOLVABLE_PROFILE => Value::Profile(read_profile(r)?),
         PARTICLES => {
             let n = r.count(65536)?;
-            let mut list = Vec::with_capacity(n.min(64));
+            let mut list = r.vec_for(n)?;
             for _ in 0..n {
+                Reader::grow_charged(&mut list, n);
                 list.push(Particle::read(r)?);
             }
             Value::Particles(list)
@@ -582,6 +624,15 @@ impl Codec<Vec<(u8, i32, Value)>> for EntityData {
         for (index, kind, value) in v {
             // Written for an older client: its serializer ids, and nothing it has no serializer for.
             let wire = match ids::active() {
+                // A player's shoulder parrot for 1.21.8 and older: the compound tag that serializer 16 reads.
+                Some((_, ids::Way::Down))
+                    if matches!(*index, SHOULDER_LEFT_MARK | SHOULDER_RIGHT_MARK) =>
+                {
+                    w.u8(if *index == SHOULDER_LEFT_MARK { 19 } else { 20 });
+                    w.varint(COMPOUND_TAG_ID);
+                    w.nbt(&shoulder_parrot(value));
+                    continue;
+                }
                 Some((ids, ids::Way::Down)) => match ids.entity_data_serializer.down(*kind) {
                     Some(wire) => wire,
                     None => continue,
@@ -598,6 +649,184 @@ impl Codec<Vec<(u8, i32, Value)>> for EntityData {
 
 /// ItemEntity.DATA_ITEM (after the eight Entity data entries).
 pub const ITEM_ENTITY_ITEM: u8 = 8;
+
+/// Player.DATA_SHOULDER_LEFT and DATA_SHOULDER_RIGHT are 19 and 20 in the pinned layout. Through 1.21.8 a client reads
+/// them as compound tags (serializer 16), so step_1_21_8 moves them to these indexes, which no entity data reaches, and
+/// [`EntityData::write`] writes each one as that compound. Until then the value stays an optional variant, which is
+/// what the pinned encoder and decoder between the two steps read.
+pub const SHOULDER_LEFT_MARK: u8 = 0xFE;
+pub const SHOULDER_RIGHT_MARK: u8 = 0xFD;
+/// COMPOUND_TAG's serializer id through 1.21.8: 16 in the registration orders of 1.20.2, 1.20.4, 1.21.4 and 1.21.8.
+const COMPOUND_TAG_ID: i32 = 16;
+
+/// The compound 1.21.8 reads a shoulder parrot as, from its optional variant (`Value::Id`: 0 for none, else the variant
+/// plus one): `{id: "minecraft:parrot", Variant: variant}`, or an empty compound for none.
+fn shoulder_parrot(value: &Value) -> Tag {
+    match value {
+        Value::Id(variant) if *variant > 0 => Tag::compound([
+            ("id", Tag::String("minecraft:parrot".into())),
+            ("Variant", Tag::Int(*variant - 1)),
+        ]),
+        _ => Tag::Compound(Default::default()),
+    }
+}
+
+// Generated retained-allocation traversals; regenerate with protocol-retained-gen.
+impl crate::retained::OwnedHeap for Value {
+    fn owned_heap_bytes(&self) -> usize {
+        match self {
+            Self::Byte(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::Int(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::Long(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::Float(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::String(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::Text(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::OptText(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::Item(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::Bool(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::Floats(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::Pos(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::OptPos(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::OptUuid(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::Id(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::Ids(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::Particle(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::Particles(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::Profile(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+        }
+    }
+}
+impl crate::retained::OwnedHeap for Profile {
+    fn owned_heap_bytes(&self) -> usize {
+        let Self {
+            name,
+            uuid,
+            properties,
+            body,
+            cape,
+            elytra,
+            slim,
+        } = self;
+        0usize
+            .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(name))
+            .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(uuid))
+            .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(properties))
+            .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(body))
+            .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(cape))
+            .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(elytra))
+            .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(slim))
+    }
+}
+impl crate::retained::OwnedHeap for Particle {
+    fn owned_heap_bytes(&self) -> usize {
+        let Self { id, data } = self;
+        0usize
+            .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(id))
+            .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(data))
+    }
+}
+impl crate::retained::OwnedHeap for ParticleData {
+    fn owned_heap_bytes(&self) -> usize {
+        match self {
+            Self::State(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::Color(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::ColorScale(field_0, field_1) => 0usize
+                .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+                .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_1)),
+            Self::ColorScale2(field_0, field_1, field_2) => 0usize
+                .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+                .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_1))
+                .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_2)),
+            Self::ColorPower(field_0, field_1) => 0usize
+                .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+                .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_1)),
+            Self::Scalar(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::Delay(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::Trail(field_0, field_1, field_2) => 0usize
+                .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+                .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_1))
+                .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_2)),
+            Self::Item(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::Geyser(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::GeyserBase(field_0, field_1) => 0usize
+                .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+                .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_1)),
+            Self::Vibration { source, ticks } => 0usize
+                .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(source))
+                .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(ticks)),
+            Self::Mod(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+        }
+    }
+}
+impl crate::retained::OwnedHeap for PositionSource {
+    fn owned_heap_bytes(&self) -> usize {
+        match self {
+            Self::Block(field_0) => {
+                0usize.saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(field_0))
+            }
+            Self::Entity { id, y_offset } => 0usize
+                .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(id))
+                .saturating_add(crate::retained::OwnedHeap::owned_heap_bytes(y_offset)),
+        }
+    }
+}
+impl crate::retained::OwnedHeap for EntityData {
+    fn owned_heap_bytes(&self) -> usize {
+        let Self = self;
+        0usize
+    }
+}
+// End generated retained traversals.
 
 #[cfg(test)]
 mod tests {
@@ -648,6 +877,39 @@ mod tests {
         };
         assert_eq!(back.len(), 2);
         assert_eq!(back[1].1, serializer::RESOLVABLE_PROFILE);
+    }
+
+    #[test]
+    fn a_shoulder_parrot_is_written_as_the_compound_1_21_8_reads() {
+        use crate::adapter::{ServerVersion, ids::Way};
+        let data = vec![
+            (
+                SHOULDER_LEFT_MARK,
+                serializer::OPTIONAL_UNSIGNED_INT,
+                Value::Id(2),
+            ),
+            (
+                SHOULDER_RIGHT_MARK,
+                serializer::OPTIONAL_UNSIGNED_INT,
+                Value::Id(0),
+            ),
+        ];
+        let mut w = Writer::new();
+        {
+            let _down = ids::renumbering(ServerVersion::V1_21_8.ids().unwrap(), Way::Down);
+            EntityData::write(&data, &mut w);
+        }
+        // Left: index 19, serializer 16, then the compound with its keys in order (Variant before id): Variant 1
+        // (the variant 2 less one), id "minecraft:parrot" (16 bytes), and the end tag. Right: index 20, serializer
+        // 16, an empty compound (its end tag only).
+        let mut want: Vec<u8> = vec![19, 16, 0x0a, 0x03, 0x00, 0x07];
+        want.extend_from_slice(b"Variant");
+        want.extend_from_slice(&[0, 0, 0, 1, 0x08, 0x00, 0x02]);
+        want.extend_from_slice(b"id");
+        want.extend_from_slice(&[0x00, 0x10]);
+        want.extend_from_slice(b"minecraft:parrot");
+        want.extend_from_slice(&[0x00, 20, 16, 0x0a, 0x00, 0xff]);
+        assert_eq!(w.data, want);
     }
 
     #[test]
@@ -849,6 +1111,7 @@ mod tests {
                 (15, ParticleData::Scalar(1.0)),
                 (23, ParticleData::ColorPower(-1, 1.0)),
                 (56, ParticleData::ColorPower(-1, 1.0)),
+                (52, ParticleData::Color(-1)),
             ] {
                 let mut w = Writer::new();
                 w.varint(ids.particle_type.down(pinned).unwrap());
@@ -861,6 +1124,40 @@ mod tests {
                 assert_eq!(particle.data, Some(expected));
                 assert_eq!(r.u8().unwrap(), 99);
             }
+        }
+    }
+
+    /// `read` fills in defaults for these four when an older layout has no options, so `write` must leave them out
+    /// again for such a client (an explosion's particle is read and written back in the client's layout).
+    #[test]
+    fn a_particle_without_options_in_an_older_layout_is_written_without_them() {
+        use crate::adapter::{ServerVersion, ids::Way};
+        let ids = ServerVersion::V1_21_8.ids().unwrap();
+        for (id, data) in [
+            (particle_type::DRAGON_BREATH, ParticleData::Scalar(1.0)),
+            (particle_type::EFFECT, ParticleData::ColorPower(-1, 1.0)),
+            (
+                particle_type::INSTANT_EFFECT,
+                ParticleData::ColorPower(-1, 1.0),
+            ),
+            (particle_type::FLASH, ParticleData::Color(-1)),
+        ] {
+            let particle = Particle {
+                id,
+                data: Some(data),
+            };
+            let mut older = Writer::new();
+            {
+                let _down = ids::renumbering(ids, Way::Down);
+                particle.write(&mut older);
+            }
+            let mut plain = Writer::new();
+            Particle { id, data: None }.write(&mut plain);
+            assert_eq!(older.data, plain.data, "pinned {id}");
+            // Without an older layout the options stay.
+            let mut pinned = Writer::new();
+            particle.write(&mut pinned);
+            assert!(pinned.data.len() > plain.data.len(), "pinned {id}");
         }
     }
 

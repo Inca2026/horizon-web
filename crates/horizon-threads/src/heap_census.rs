@@ -74,7 +74,7 @@ pub(crate) fn thread_name(buf: &mut [u8; 64]) -> &[u8] {
     if ok { &buf[..len] } else { &[] }
 }
 /// Where there is no `pthread_getname_np` -- Windows -- the name
-/// `std::thread::Builder::name` set is still in Rust's own thread handle, so
+/// `horizon_os::thread::Builder::name` set is still in Rust's own thread handle, so
 /// read it from there. This returned nothing at all before, so on Windows
 /// every untagged allocation on every thread fell into one `unnamed thread`
 /// bucket: 580 MiB of a playing game's resident set, saying nothing about
@@ -282,7 +282,7 @@ mod tests {
         let block = unsafe { CensusAllocator.realloc(block, layout, 3 << 20) } as usize;
         assert_eq!(live("test.step"), 3 << 20, "growing keeps the step's tag");
         let grown = Layout::from_size_align(3 << 20, 64).unwrap();
-        std::thread::spawn(move || {
+        horizon_os::thread::spawn(move || {
             let _other = tag("test.other");
             // SAFETY: `block` came from this allocator with `grown`.
             unsafe { CensusAllocator.dealloc(block as *mut u8, grown) };
@@ -316,7 +316,7 @@ mod tests {
     #[test]
     fn without_a_step_a_block_counts_for_its_thread() {
         let layout = Layout::from_size_align(4096, 8).unwrap();
-        let (name, block) = std::thread::Builder::new()
+        let (name, block) = horizon_os::thread::Builder::new()
             .name("census-test".into())
             .spawn(move || {
                 // SAFETY: a nonzero layout.
@@ -346,11 +346,11 @@ mod tests {
             CensusAllocator.dealloc(block, small);
         }
 
-        std::thread::scope(|s| {
+        horizon_os::thread::scope(|s| {
             for idx in 0..4 {
                 s.spawn(move || {
                     let name = format!("miri-t-{idx}");
-                    std::thread::Builder::new()
+                    horizon_os::thread::Builder::new()
                         .name(name)
                         .spawn(move || {
                             // SAFETY: valid layout.

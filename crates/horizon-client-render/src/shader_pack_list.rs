@@ -455,19 +455,21 @@ mod tests {
         ]
         .into();
         let pack = horizon_shader_api::Pack::from_files(files).unwrap();
-        std::fs::write(dir.join(file), pack.package().unwrap()).unwrap();
+        horizon_os::fs::write(dir.join(file), pack.package().unwrap()).unwrap();
     }
 
     #[test]
     fn native_selection_and_values_survive_install_update_rename_and_reset() {
-        let dir =
-            std::env::temp_dir().join(format!("horizon-identity-update-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
+        let dir = horizon_os::env::temp_dir().join(format!(
+            "horizon-identity-update-{}",
+            horizon_os::process::id()
+        ));
+        horizon_os::fs::create_dir_all(&dir).unwrap();
         install(&dir, "warm-1.hshader", "1");
-        std::fs::write(dir.join("warm-1.hshader.txt"), "strength=1.5\n").unwrap();
+        horizon_os::fs::write(dir.join("warm-1.hshader.txt"), "strength=1.5\n").unwrap();
         let options = dir.join("options.txt");
-        std::fs::write(&options, "").unwrap();
-        std::fs::write(
+        horizon_os::fs::write(&options, "").unwrap();
+        horizon_os::fs::write(
             dir.join(crate::graphics::FILE),
             "pickedShaderPack:warm-1.hshader\n",
         )
@@ -475,9 +477,9 @@ mod tests {
         // Use the real settings loader, including persistence of the migrated selection.
         // Its shaderpacks folder sits beside options.txt.
         let packs = dir.join(DIR);
-        std::fs::create_dir_all(&packs).unwrap();
-        std::fs::rename(dir.join("warm-1.hshader"), packs.join("warm-1.hshader")).unwrap();
-        std::fs::rename(
+        horizon_os::fs::create_dir_all(&packs).unwrap();
+        horizon_os::fs::rename(dir.join("warm-1.hshader"), packs.join("warm-1.hshader")).unwrap();
+        horizon_os::fs::rename(
             dir.join("warm-1.hshader.txt"),
             packs.join("warm-1.hshader.txt"),
         )
@@ -490,10 +492,10 @@ mod tests {
         );
         assert_eq!(scan(&packs)[0].values, [1.5]);
         install(&packs, "warm-2.hshader", "2");
-        std::fs::remove_file(packs.join("warm-1.hshader")).unwrap();
+        horizon_os::fs::remove_file(packs.join("warm-1.hshader")).unwrap();
         let (_, path) = resolve(&packs, &settings.horizon.shader_pack);
         assert_eq!(path, packs.join("warm-2.hshader"));
-        std::fs::rename(path, packs.join("renamed.hshader")).unwrap();
+        horizon_os::fs::rename(path, packs.join("renamed.hshader")).unwrap();
         let (_, path) = resolve(&packs, "horizon:warm");
         assert_eq!(path, packs.join("renamed.hshader"));
         let manifest = horizon_shader_api::Pack::read_manifest(&path).unwrap();
@@ -512,10 +514,10 @@ mod tests {
         entry.save_values(&packs);
         assert_eq!(scan(&packs)[0].values, [1.0]);
         assert_eq!(
-            std::fs::read_to_string(packs.join("warm-1.hshader.txt")).unwrap(),
+            horizon_os::fs::read_to_string(packs.join("warm-1.hshader.txt")).unwrap(),
             "strength=1.5\n"
         );
-        std::fs::remove_dir_all(dir).unwrap();
+        horizon_os::fs::remove_dir_all(dir).unwrap();
     }
 
     /// A saved identity whose pack is for a shader API line this build doesn't serve keeps
@@ -523,11 +525,13 @@ mod tests {
     /// reads is the pick, whatever its file's name.
     #[test]
     fn a_saved_identity_keeps_the_path_of_a_pack_this_build_refuses() {
-        let dir =
-            std::env::temp_dir().join(format!("horizon-identity-retired-{}", std::process::id()));
+        let dir = horizon_os::env::temp_dir().join(format!(
+            "horizon-identity-retired-{}",
+            horizon_os::process::id()
+        ));
         let retired = dir.join("a-retired");
-        std::fs::create_dir_all(&retired).unwrap();
-        std::fs::write(
+        horizon_os::fs::create_dir_all(&retired).unwrap();
+        horizon_os::fs::write(
             retired.join(horizon_shader_api::MANIFEST),
             "schema = 1\nid = \"warm\"\nname = \"Warm\"\nversion = \"1\"\napi = \"0.1\"\n\
              [[post]]\nfile = \"p.wgsl\"\n",
@@ -547,37 +551,37 @@ mod tests {
         // A pick by file name is that file, whatever else is installed: a pack whose manifest
         // declares no id is not it.
         let broken = dir.join("0-broken");
-        std::fs::create_dir_all(&broken).unwrap();
-        std::fs::write(broken.join(horizon_shader_api::MANIFEST), "not = [toml").unwrap();
+        horizon_os::fs::create_dir_all(&broken).unwrap();
+        horizon_os::fs::write(broken.join(horizon_shader_api::MANIFEST), "not = [toml").unwrap();
         assert_eq!(
             resolve(&dir, "a-retired"),
             ("a-retired".into(), retired.clone())
         );
-        std::fs::remove_dir_all(broken).unwrap();
+        horizon_os::fs::remove_dir_all(broken).unwrap();
         install(&dir, "z.hshader", "2");
         assert_eq!(
             resolve(&dir, "horizon:warm"),
             ("horizon:warm".into(), dir.join("z.hshader"))
         );
-        std::fs::remove_file(dir.join("z.hshader")).unwrap();
-        std::fs::write(retired.join(horizon_shader_api::MANIFEST), "not = [toml").unwrap();
+        horizon_os::fs::remove_file(dir.join("z.hshader")).unwrap();
+        horizon_os::fs::write(retired.join(horizon_shader_api::MANIFEST), "not = [toml").unwrap();
         assert_eq!(
             resolve(&dir, "horizon:warm"),
             ("horizon:warm".into(), dir.join("horizon:warm"))
         );
-        std::fs::remove_dir_all(dir).unwrap();
+        horizon_os::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
     fn migrates_a_removed_registry_filename_and_resolves_duplicates_deterministically() {
-        let dir = std::env::temp_dir().join(format!(
+        let dir = horizon_os::env::temp_dir().join(format!(
             "horizon-identity-duplicates-{}",
-            std::process::id()
+            horizon_os::process::id()
         ));
-        std::fs::create_dir_all(&dir).unwrap();
+        horizon_os::fs::create_dir_all(&dir).unwrap();
         install(&dir, "z.hshader", "newest");
         install(&dir, "a.hshader", "oldest");
-        std::fs::write(dir.join("warm-previous.hshader.txt"), "strength=2\n").unwrap();
+        horizon_os::fs::write(dir.join("warm-previous.hshader.txt"), "strength=2\n").unwrap();
         let (key, path) = resolve(&dir, "warm-previous.hshader");
         assert_eq!(key, "horizon:warm");
         assert_eq!(path, dir.join("a.hshader"));
@@ -585,9 +589,9 @@ mod tests {
         assert_eq!(scan(&dir).len(), 1);
         assert_eq!(scan(&dir)[0].values, [2.0]);
         // A classic folder named like a native ID keeps its filename identity.
-        std::fs::create_dir_all(dir.join("warm/shaders")).unwrap();
+        horizon_os::fs::create_dir_all(dir.join("warm/shaders")).unwrap();
         assert_eq!(resolve(&dir, "warm"), ("warm".into(), dir.join("warm")));
-        std::fs::remove_dir_all(dir).unwrap();
+        horizon_os::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -660,8 +664,10 @@ mod tests {
         let on = OptionKind::Bool { default: true };
         assert_eq!(step_value(&on, 1.0, false), 0.0);
 
-        let dir =
-            std::env::temp_dir().join(format!("horizon-shader-values-{}", std::process::id()));
+        let dir = horizon_os::env::temp_dir().join(format!(
+            "horizon-shader-values-{}",
+            horizon_os::process::id()
+        ));
         let _ = horizon_os::fs::remove_dir_all(&dir);
         horizon_os::fs::create_dir_all(&dir).unwrap();
         let pack = dir.join("p.hshader");
@@ -673,7 +679,10 @@ mod tests {
         horizon_os::fs::write(values_path(&pack), "a=9\nb=1\nzzz=4\n").unwrap();
         assert_eq!(load_values(&pack, &options), [2.0, 1.0]);
         save_values(&pack, &options, &[1.0, 0.0]).unwrap();
-        assert_eq!(std::fs::read_to_string(values_path(&pack)).unwrap(), "");
+        assert_eq!(
+            horizon_os::fs::read_to_string(values_path(&pack)).unwrap(),
+            ""
+        );
         assert_eq!(load_values(&pack, &options), [1.0, 0.0]);
         horizon_os::fs::remove_dir_all(&dir).unwrap();
     }

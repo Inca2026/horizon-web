@@ -8,9 +8,16 @@ description = "The client's input layer: key bindings and their names, mouse, co
 
 [dependencies]
 horizon-os = { path = "../horizon-os" }
+horizon-mod-api-macros = { path = "../horizon-mod-api-macros" }
+horizon-engine-slots = { path = "../horizon-engine-slots" }
 horizon-client-core = { path = "../horizon-client-core" }
+horizon-hooks = { path = "../horizon-hooks" }
+horizon-threads = { path = "../horizon-threads" }
 winit = "0.30.13"
+log = "0.4"
 png = "0.18"
+[target.'cfg(not(any(target_os = "android", target_arch = "wasm32")))'.dependencies]
+arboard = { version = "3.6.1", default-features = false, features = ["wayland-data-control"] }
 
 [dev-dependencies]
 # The window icon test decodes Horizon's icon.
@@ -21,6 +28,3 @@ controllers = []
 
 [lints]
 workspace = true
-
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-arboard = { version = "3.6.1", default-features = false, features = ["wayland-data-control"] }

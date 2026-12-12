@@ -631,15 +631,16 @@ mod tests {
 
     #[test]
     fn a_download_never_replaces_a_pack_already_there() {
-        let dir = std::env::temp_dir().join(format!("horizon-browser-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let _ = std::fs::remove_file(dir.join("p.zip"));
-        let _ = std::fs::remove_file(dir.join("p (2).zip"));
+        let dir = horizon_os::env::temp_dir()
+            .join(format!("horizon-browser-{}", horizon_os::process::id()));
+        horizon_os::fs::create_dir_all(&dir).unwrap();
+        let _ = horizon_os::fs::remove_file(dir.join("p.zip"));
+        let _ = horizon_os::fs::remove_file(dir.join("p (2).zip"));
         assert_eq!(free_path(&dir, "p.zip"), Some(dir.join("p.zip")));
-        std::fs::write(dir.join("p.zip"), b"x").unwrap();
+        horizon_os::fs::write(dir.join("p.zip"), b"x").unwrap();
         assert_eq!(free_path(&dir, "p.zip"), Some(dir.join("p (2).zip")));
-        std::fs::write(dir.join("p (2).zip"), b"x").unwrap();
+        horizon_os::fs::write(dir.join("p (2).zip"), b"x").unwrap();
         assert_eq!(free_path(&dir, "p.zip"), Some(dir.join("p (3).zip")));
-        let _ = std::fs::remove_dir_all(&dir);
+        let _ = horizon_os::fs::remove_dir_all(&dir);
     }
 }

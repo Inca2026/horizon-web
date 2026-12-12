@@ -6,15 +6,14 @@ license.workspace = true
 rust-version = "1.85"
 description = "The files, clocks and process environment the game uses: std's on native, a virtual filesystem and the browser's clocks on the web"
 
-[dependencies]
-web-time = "1.1"
-
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+[target.'cfg(not(all(target_arch = "wasm32", target_feature = "atomics")))'.dependencies]
 pollster = "0.4"
 
-[target.'cfg(target_arch = "wasm32")'.dependencies]
+# The browser's game (build.rs's `horizon_browser`); a wasm mod (no atomics) gets std's own, as native.
+[target.'cfg(all(target_arch = "wasm32", target_feature = "atomics"))'.dependencies]
 # The browser heap (alloc.rs): std's own allocator there, with a cache per thread in front.
 dlmalloc = "0.2.14"
+web-time = "1.1"
 wasm-bindgen = "0.2.129"
 js-sys = "0.3.106"
 # chrono's clock reads the browser's Date (std's clock panics on the web).

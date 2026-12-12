@@ -183,7 +183,7 @@ pub fn build_key(states: usize, biomes: usize) -> u64 {
     match option_env!("HORIZON_COMMIT") {
         Some(commit) => commit.hash(&mut hasher),
         None => horizon_os::env::current_exe()
-            .and_then(|exe| exe.metadata()?.modified())
+            .and_then(|exe| exe.fs_metadata()?.modified())
             .ok()
             .hash(&mut hasher),
     }
@@ -310,18 +310,19 @@ mod tests {
 
     #[test]
     fn chunks_survive_reopening_and_a_torn_last_record() {
-        let dir = std::env::temp_dir().join(format!("horizon-lod-cache-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
+        let dir = horizon_os::env::temp_dir()
+            .join(format!("horizon-lod-cache-{}", horizon_os::process::id()));
+        let _ = horizon_os::fs::remove_dir_all(&dir);
         let cache = DiskCache::new(dir.clone(), 7);
         assert!(cache.get(3, -40).is_none(), "nothing cached yet");
         cache.put(3, -40, &columns(0));
         cache.put(4, -40, &columns(1));
         let path = dir.join("r.0.-2.hlod");
-        let size = std::fs::metadata(&path).unwrap().len();
+        let size = horizon_os::fs::metadata(&path).unwrap().len();
         // A chunk cached already is not appended again.
         cache.put(3, -40, &columns(2));
         assert_eq!(*cache.get(3, -40).unwrap(), columns(0));
-        assert_eq!(std::fs::metadata(&path).unwrap().len(), size);
+        assert_eq!(horizon_os::fs::metadata(&path).unwrap().len(), size);
         drop(cache);
 
         let file = OpenOptions::new().write(true).open(&path).unwrap();
@@ -331,7 +332,7 @@ mod tests {
         assert_eq!(*cache.get(3, -40).unwrap(), columns(0));
         assert_eq!(*cache.get(4, -40).unwrap(), columns(1));
         assert_eq!(
-            std::fs::metadata(&path).unwrap().len(),
+            horizon_os::fs::metadata(&path).unwrap().len(),
             size,
             "torn tail cut"
         );
@@ -343,7 +344,7 @@ mod tests {
         cache.put(5, -40, &columns(3));
         assert!(cache.get(4, -40).is_none());
         assert_eq!(*cache.get(5, -40).unwrap(), columns(3));
-        let _ = std::fs::remove_dir_all(&dir);
+        let _ = horizon_os::fs::remove_dir_all(&dir);
     }
 
     #[test]

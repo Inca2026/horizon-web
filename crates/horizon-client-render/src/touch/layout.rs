@@ -195,6 +195,8 @@ pub struct Settings {
     pub button_scale: f32,
     /// The touch marker's diameter in GUI pixels (16-64).
     pub circle_size: f32,
+    /// Buttons the player added (at most 32).
+    pub custom_buttons: Vec<super::CustomButton>,
 }
 
 impl Default for Settings {
@@ -242,6 +244,7 @@ impl Default for Settings {
             dynamic_area_y: 1.0,
             button_scale: 1.0,
             circle_size: 32.0,
+            custom_buttons: Vec::new(),
         }
     }
 }
@@ -275,6 +278,12 @@ impl Settings {
             }
         }
         for p in self.layouts.iter_mut().flatten() {
+            p.sanitize();
+        }
+        self.custom_buttons.truncate(32);
+        self.custom_buttons
+            .retain(|b| super::CustomButton::valid_token(&b.key));
+        for p in self.custom_buttons.iter_mut().flat_map(|b| &mut b.layouts) {
             p.sanitize();
         }
         for v in [
@@ -346,7 +355,10 @@ mod tests {
     use super::*;
 
     fn temp_file(name: &str) -> std::path::PathBuf {
-        std::env::temp_dir().join(format!("horizon-touch-{name}-{}.json", std::process::id()))
+        horizon_os::env::temp_dir().join(format!(
+            "horizon-touch-{name}-{}.json",
+            horizon_os::process::id()
+        ))
     }
 
     #[test]
@@ -395,7 +407,7 @@ mod tests {
         let file = temp_file("visibility");
         s.save(&file).unwrap();
         let read = Settings::load(&file);
-        std::fs::remove_file(&file).unwrap();
+        horizon_os::fs::remove_file(&file).unwrap();
         assert_eq!(read, s);
     }
 
@@ -403,11 +415,11 @@ mod tests {
     fn missing_bad_or_partial_files_fall_back_to_defaults() {
         assert_eq!(Settings::load(&temp_file("absent")), Settings::default());
         let file = temp_file("bad");
-        std::fs::write(&file, b"{ not json").unwrap();
+        horizon_os::fs::write(&file, b"{ not json").unwrap();
         assert_eq!(Settings::load(&file), Settings::default());
-        std::fs::write(&file, br#"{"mode":"dpad","left_handed":true}"#).unwrap();
+        horizon_os::fs::write(&file, br#"{"mode":"dpad","left_handed":true}"#).unwrap();
         let read = Settings::load(&file);
-        std::fs::remove_file(&file).unwrap();
+        horizon_os::fs::remove_file(&file).unwrap();
         assert_eq!(read.mode, Mode::Dpad);
         assert!(read.left_handed);
         assert_eq!(read.layouts, Settings::default().layouts);

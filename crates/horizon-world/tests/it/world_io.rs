@@ -1,30 +1,31 @@
 use horizon_core::position::{BlockPos, ChunkPos};
-use horizon_os::fs;
-use horizon_os::fs::PathExt;
-use horizon_world::{
-    DATA_VERSION,
-    chunk::{BlockState, ChunkData, PalettedContainer},
-    compression::Compression,
-    nbt::{JavaString, Limits, NamedTag, Tag},
-    region::{ChunkRecord, RegionFile, RegionWriter},
-};
 use std::{
+    fs,
     io::{Seek, SeekFrom, Write},
     path::{Path, PathBuf},
     sync::atomic::{AtomicU32, Ordering},
+};
+use {
+    horizon_core::nbt::{JavaString, Limits, NamedTag, Tag},
+    horizon_world::{
+        DATA_VERSION,
+        chunk::{BlockState, ChunkData, PalettedContainer},
+        compression::Compression,
+        region::{ChunkRecord, RegionFile, RegionWriter},
+    },
 };
 
 static NEXT: AtomicU32 = AtomicU32::new(0);
 struct Directory(PathBuf);
 impl Directory {
     fn new() -> Self {
-        let stamp = horizon_os::time::SystemTime::now()
-            .duration_since(horizon_os::time::UNIX_EPOCH)
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let path = horizon_os::env::temp_dir().join(format!(
+        let path = std::env::temp_dir().join(format!(
             "horizon-world-test-{}-{stamp}-{}",
-            horizon_os::process::id(),
+            std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
         fs::create_dir(&path).unwrap();
@@ -59,8 +60,8 @@ fn external_threshold_negative_coordinates_and_timestamps_roundtrip() {
     writer.write(a, &inline).unwrap();
     writer.write(b, &external).unwrap();
     writer.finish().unwrap();
-    assert!(!dir.0.join("c.-32.0.mcc").fs_exists());
-    assert!(dir.0.join("c.-1.31.mcc").fs_exists());
+    assert!(!dir.0.join("c.-32.0.mcc").exists());
+    assert!(dir.0.join("c.-1.31.mcc").exists());
     let mut reader = RegionFile::open(dir.region()).unwrap();
     assert_eq!(
         reader.chunks().collect::<Vec<_>>(),
@@ -89,17 +90,24 @@ fn in_place_writes_reuse_freed_sectors_and_keep_other_chunks() {
     region.write(b, &record(100)).unwrap();
     let sectors = |path: &Path| fs::metadata(path).unwrap().len() / 4096;
     assert_eq!(sectors(&dir.region()), 5);
-    // a grows: it moves past b, and its two old sectors are free again.
+    // a grows: it moves past b, and its two old sectors are free again once
+    // the header that no longer points to them is synced.
     region.write(a, &record(3 * 4096 - 5)).unwrap();
     assert_eq!(sectors(&dir.region()), 8);
+    region.sync().unwrap();
     // c fits in a's old sectors; then an oversized c goes to its .mcc file
     // (a one-sector stub, at the end: sector 8) and back inline (sector 2).
     region.write(c, &record(2 * 4096 - 5)).unwrap();
     assert_eq!(sectors(&dir.region()), 8);
     region.write(c, &record(256 * 4096)).unwrap();
-    assert!(dir.0.join("c.-1.31.mcc").fs_exists());
+    assert!(dir.0.join("c.-1.31.mcc").exists());
+    region.sync().unwrap();
     region.write(c, &record(10)).unwrap();
-    assert!(!dir.0.join("c.-1.31.mcc").fs_exists());
+    // The synced header still names the stub, so its .mcc stays until the
+    // next sync.
+    assert!(dir.0.join("c.-1.31.mcc").exists());
+    region.sync().unwrap();
+    assert!(!dir.0.join("c.-1.31.mcc").exists());
     assert!(region.clear(b, 7).unwrap());
     assert!(!region.clear(b, 7).unwrap());
     region.sync().unwrap();
@@ -146,10 +154,10 @@ fn failed_writer_cannot_commit_and_removes_its_own_external_files() {
     writer
         .write(ChunkPos::new(-1, 0), &record(1_100_000))
         .unwrap();
-    assert!(dir.0.join("c.-1.0.mcc").fs_exists());
+    assert!(dir.0.join("c.-1.0.mcc").exists());
     assert!(writer.write(ChunkPos::new(0, 0), &record(4)).is_err());
     assert!(writer.finish().is_err());
-    assert!(!dir.region().fs_exists());
+    assert!(!dir.region().exists());
     assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 0);
 }
 
@@ -394,7 +402,7 @@ fn benchmark_saving_into_a_full_region() {
     region.sync().unwrap();
     drop(region);
     let rounds = 100;
-    let start = horizon_os::time::Instant::now();
+    let start = std::time::Instant::now();
     for round in 0..rounds {
         let changed = chunks[round * 7 % 1024];
         let mut existing = RegionFile::open(dir.region()).unwrap();
@@ -420,7 +428,7 @@ fn benchmark_saving_into_a_full_region() {
     }
     let rewrite = start.elapsed() / rounds as u32;
     let mut region = RegionFile::open_writable(dir.region(), false).unwrap();
-    let start = horizon_os::time::Instant::now();
+    let start = std::time::Instant::now();
     for round in 0..rounds {
         region.write(chunks[round * 7 % 1024], &saved).unwrap();
         region.sync().unwrap();
@@ -438,7 +446,7 @@ fn a_chunk_loads_whatever_follows_its_root() {
         name: JavaString::default(),
         tag: Tag::compound([("x", Tag::Int(7))]),
     };
-    let bytes = horizon_world::nbt::write_named(&root, Limits::saved()).unwrap();
+    let bytes = horizon_core::nbt::write_named(&root, Limits::saved()).unwrap();
     let record = |compression: Compression, compressed: Vec<u8>| ChunkRecord {
         compression,
         compressed,

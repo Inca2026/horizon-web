@@ -12,26 +12,33 @@ use horizon_telemetry::{outbox, Choices, Consent, Item, Kind, Payload, Source};
 
 use crate::{account::Accounts, backend};
 
-/// Each switch: its name, and in plain words exactly what it sends.
-pub const SWITCHES: [(Kind, &str, &str); 4] = [
+/// How the data question and Settings open: the switches are off, the ping is on.
+pub const OPENING: &str = "These reports are off until you turn them on. The \"I'm playing\" ping is on until you turn it off.";
+
+/// Each switch: its name, what it is for in one plain sentence, and exactly what it sends.
+pub const SWITCHES: [(Kind, &str, &str, &str); 4] = [
     (
         Kind::Perf,
         "Performance statistics",
+        "How smoothly Horizon runs on your computer, so slowdowns can be found and fixed.",
         "After each session: frame-time percentiles and a 14-bucket histogram, tick times, peak memory and startup times, with your machine (OS, CPU and its cores and clocks, memory size, GPU, its memory and driver, drive type, screen size and refresh rate, laptop or desktop, on battery or not) and the settings that change performance.",
     ),
     (
         Kind::Crash,
         "Crash reports",
+        "A short report when the game crashes, so the crash can be fixed.",
         "When the game crashes: the error, where in Horizon's code it happened, your graphics adapter and settings. No log, no world or server, no user name in paths.",
     ),
     (
         Kind::Bug,
         "Bug reports",
+        "Only the bug reports you write and send yourself.",
         "Only the reports you write and send yourself, with the game's log if you add it after reading it.",
     ),
     (
         Kind::Benchmark,
         "Benchmark uploads",
+        "Your benchmark results, for the community results page.",
         "The results of benchmarks you run, for the community results on playhorizon.dev.",
     ),
 ];
@@ -39,11 +46,21 @@ pub const SWITCHES: [(Kind, &str, &str); 4] = [
 /// Never sent, whatever the switches say.
 pub const NEVER: &str = "Never sent: your account name or UUID, world names, server addresses, chat, or your IP address. Each report is dated to the day, under a random install ID you can delete.";
 
-/// The anonymous "I'm playing" ping the game sends whatever the switches say (Ludovic's
-/// decision, 2026-10-22: count everyone, and tell them). Shown on the first-run question, in
-/// Settings, and once on the Play page to players who answered before it existed.
+/// The anonymous "I'm playing" ping the game sends (Ludovic's decision, 2026-10-22: count
+/// everyone, and tell them). On by default as upstream; this launcher also lets the player turn
+/// it off (`Settings::ping_off`), then starts the game with `HORIZON_NO_HEARTBEAT`. Shown on the
+/// first-run welcome and question, in Settings, and once on the Play page to players who
+/// answered before it existed.
 pub const PING_NAME: &str = "\"I'm playing\" ping";
-pub const PING: &str = "While you play, the game sends an anonymous \"I'm playing\" ping once a minute, so the launcher can show how many people play Horizon right now. It holds: a random number made when the game starts and forgotten when it closes, the Horizon version, your OS (Linux, macOS or Windows), and whether you have a world open to LAN or friends. It doesn't hold: your account, your install ID, world or server names, or anything you do in the game, and the server doesn't keep your IP address. It is sent whatever the switches say.";
+pub const PING_SUMMARY: &str = "Tells Horizon, anonymously, that you're playing, so the launcher can show how many people play right now.";
+pub const PING: &str = "While you play, the game sends an anonymous \"I'm playing\" ping once a minute, so the launcher can show how many people play Horizon right now. It holds: a random number made when the game starts and forgotten when it closes, the Horizon version, your OS (Linux, macOS or Windows), and whether you have a world open to LAN or friends. It doesn't hold: your account, your install ID, world or server names, or anything you do in the game, and the server doesn't keep your IP address. It is on unless you turn it off.";
+
+/// The game sends the [`PING`] unless the player turned it off (`Settings::ping_off`).
+pub fn ping_only_if_allowed(cmd: &mut std::process::Command, allowed: bool) {
+    if !allowed {
+        cmd.env("HORIZON_NO_HEARTBEAT", "1");
+    }
+}
 
 /// How many play Horizon now (exact), if the server says.
 pub fn playing_now() -> Option<u64> {
@@ -224,25 +241,92 @@ pub fn with_example_gpu(mut system: System) -> System {
 }
 
 /// "Delete my data": the server deletes everything sent under this install's ID, the waiting
-/// items go, and the install gets a new ID. If the server can't be reached the ID is kept, so
-/// the deletion can be asked again.
+/// items go, and the install gets a new ID. If the server can't be reached, refuses (no valid
+/// delete proof registered yet), or sending is turned off so it can't be asked, the ID is kept
+/// — and, unless sending is off, the waiting items too, so the next upload registers the proof
+/// and the deletion can be asked again.
 pub fn delete_my_data() -> Result<String, String> {
-    let home = home();
-    let mut consent = Consent::load(&home);
-    outbox::clear(&home).map_err(|e| e.to_string())?;
-    let remote = match horizon_telemetry::endpoint() {
-        _ if consent.install_id.is_empty() => "Nothing was ever sent from here.",
+    delete_my_data_in(
+        &home(),
+        horizon_telemetry::endpoint(),
+        upload::delete_remote,
+    )
+}
+
+/// [`delete_my_data`] for the game folder `home`, asking the server at `endpoint` (None: sending
+/// is turned off) through `delete`.
+fn delete_my_data_in(
+    home: &Path,
+    endpoint: Option<String>,
+    delete: impl FnOnce(&str, &str, &str) -> Result<(), String>,
+) -> Result<String, String> {
+    let mut consent = Consent::load(home);
+    // An install saved before delete secrets existed gains and keeps one now, so the deletion
+    // below presents the same secret its next upload would register. One that cannot be saved
+    // here is dropped again rather than presented — this machine may not retain it, so no
+    // upload would register its hash and the server could only refuse it (as in
+    // `upload::flush`, which withholds the hash in that case).
+    let had_secret = horizon_telemetry::consent::is_delete_secret(&consent.delete_secret);
+    let mut unsaved_new_secret = false;
+    if consent.ensure_delete_secret() && !had_secret && consent.save(home).is_err() {
+        consent.delete_secret.clear();
+        unsaved_new_secret = true;
+    }
+    let remote = match endpoint {
+        _ if consent.install_id.is_empty() => {
+            outbox::clear(home).map_err(|e| e.to_string())?;
+            "Nothing was ever sent from here."
+        }
         None => {
-            "Sending is turned off here (HORIZON_TELEMETRY_URL=off), so the server was not asked."
+            outbox::clear(home).map_err(|e| e.to_string())?;
+            return Err(
+                "Sending is turned off here (HORIZON_TELEMETRY_URL=off), so the server \
+                can't be asked to delete what was sent. Nothing is waiting, and this install keeps \
+                its ID so you can ask again with sending on."
+                    .into(),
+            );
+        }
+        Some(_) if unsaved_new_secret => {
+            return Err(
+                "The delete secret for this install could not be saved on this machine, so \
+                 the server can't be asked to delete what was sent with a proof it would \
+                 refuse. Nothing was deleted, and this install keeps its ID and its waiting \
+                 items, so it can be asked again once the secret can be saved."
+                    .into(),
+            );
         }
         Some(url) => {
-            upload::delete_remote(&url, &consent.install_id)
-                .map_err(|e| format!("The server could not be reached ({e}). Try again later."))?;
+            // The waiting items go only once the server has deleted: clearing them first could
+            // strand the registration this install still needs on a refused deletion.
+            delete(&url, &consent.install_id, &consent.delete_secret).map_err(|e| {
+                if e.starts_with("the server refused") {
+                    format!(
+                        "The server refused the deletion ({e}). Nothing was deleted, and this \
+                         install keeps its ID and its waiting items, so it can be asked again \
+                         once an upload from here has registered its delete proof."
+                    )
+                } else {
+                    format!("The server could not be reached ({e}). Try again later.")
+                }
+            })?;
+            outbox::clear(home).map_err(|e| e.to_string())?;
             "The server deleted everything sent from here."
         }
     };
-    consent.reset_install_id();
-    consent.save(&home).map_err(|e| e.to_string())?;
+    if !consent.reset_install_id() {
+        // The deletion happened, but secure randomness failed, so no new ID+secret could be
+        // made; the deleted install's ID was dropped with it, so nothing uploads under that
+        // ID. Say so rather than reporting a new ID this install does not have: the next
+        // answer (a switch turned on again) makes a fresh ID.
+        consent.save(home).map_err(|e| e.to_string())?;
+        return Err(format!(
+            "{remote} Nothing is waiting, but a new install ID could not be made (secure \
+             randomness is unavailable), so this install has no ID and nothing will be \
+             uploaded under the deleted one. Turn a data switch off and on again to make a \
+             fresh ID."
+        ));
+    }
+    consent.save(home).map_err(|e| e.to_string())?;
     Ok(format!(
         "{remote} Nothing is waiting, and this install has a new ID."
     ))
@@ -265,11 +349,57 @@ pub fn scrubber() -> Scrubber {
     s
 }
 
+/// What replaces a server's address in a log line.
+const SERVER: &str = "<server>";
+
+/// The text around server addresses in game logs. An empty suffix hides through the end of the line.
+const ADDRESS_LINES: [(&str, &str); 7] = [
+    ("Connecting to ", ", "),
+    ("Joining ", " as a "),
+    ("reconnecting to ", " in "),
+    ("Unknown host ", ": "),
+    // The refusal of an address that does not parse (a bad port), to the end of the line. The
+    // game logs `<server>` there itself; older games logged what was typed.
+    ("Invalid server address: ", ""),
+    // A resource-pack URL can carry access credentials, and the HTTP error can repeat the URL.
+    ("Horizon: failed to download ", ""),
+    ("Horizon: failed to log download of ", ""),
+];
+
+/// `text` with the server addresses of [`ADDRESS_LINES`] replaced; the lines stay.
+fn hide_server_addresses(text: &str) -> String {
+    let mut out = text.to_owned();
+    for (before, after) in ADDRESS_LINES {
+        let mut from = 0;
+        while let Some(at) = out[from..].find(before) {
+            let start = from + at + before.len();
+            // The address ends where the text after it starts, else with the line.
+            let line_end = out[start..].find('\n').map_or(out.len(), |i| start + i);
+            let end = if after.is_empty() {
+                line_end
+            } else {
+                out[start..line_end]
+                    .find(after)
+                    .map_or(line_end, |i| start + i)
+            };
+            out.replace_range(start..end, SERVER);
+            from = start + SERVER.len();
+        }
+    }
+    out
+}
+
+/// A game log as a bug report carries it: without chat, the server addresses and everything
+/// `scrubber` knows hidden.
+pub fn report_log(text: &str, scrubber: &Scrubber) -> String {
+    let kept: Vec<&str> = text.lines().filter(|l| !l.contains("[CHAT]")).collect();
+    scrubber.scrub(&hide_server_addresses(&kept.join("\n")))
+}
+
 /// The end of the game's log as a bug report would carry it: scrubbed, without chat.
 pub fn log_for_report() -> Option<String> {
     let (_, text) = backend::read_logs(300, false).ok()?;
-    let kept: Vec<&str> = text.lines().filter(|l| !l.contains("[CHAT]")).collect();
-    let mut log = scrubber().scrub(&kept.join("\n"));
+    let mut log = report_log(&text, &scrubber());
     // Within the item's size, the newest lines first to stay.
     while log.len() > 64 * 1024 {
         let cut = log.find('\n').map_or(log.len(), |i| i + 1);
@@ -469,7 +599,183 @@ mod tests {
     }
 
     #[test]
+    fn a_report_log_hides_resource_pack_download_details() {
+        let log = "[10:00:00] [Download/ERROR]: Horizon: failed to download https://pack.example.invalid/pack.zip?fixture=one: request failed\n\
+            [10:00:01] [Download/ERROR]: Horizon: failed to log download of https://pack.example.invalid/pack.zip?fixture=two: disk full\n\
+            [10:00:02] [Render thread/INFO]: Reloading resource packs";
+
+        assert_eq!(
+            report_log(log, &Scrubber::bare()),
+            "[10:00:00] [Download/ERROR]: Horizon: failed to download <server>\n\
+             [10:00:01] [Download/ERROR]: Horizon: failed to log download of <server>\n\
+             [10:00:02] [Render thread/INFO]: Reloading resource packs"
+        );
+    }
+
+    /// The lines the game writes when it joins a server, and a failed lookup, name the address
+    /// as the player typed it: a host name no pattern of the scrubber finds.
+    #[test]
+    fn a_report_log_keeps_the_lines_but_not_the_server_names() {
+        let log = "[10:00:00] [Server Connector #1/INFO]: Connecting to my-private-smp.example.com, 25565\n\
+            [10:00:01] [Render thread/INFO]: Joining my-private-smp.example.com:25565 as a 1.20.4 server\n\
+            [10:00:02] [Render thread/INFO]: Horizon: could not join server: Unknown host my-private-smp.example.com: failed to lookup\n\
+            [10:00:03] [Render thread/INFO]: Horizon: reconnecting to my-private-smp.example.com in 5 s\n\
+            [10:00:04] [Render thread/INFO]: [CHAT] <Ana> my-private-smp.example.com\n\
+            [10:00:05] [Render thread/INFO]: Horizon: disconnected: Invalid server address: my-private-smp.example.com:99999\n\
+            [10:00:06] [Render thread/INFO]: Reloading resource packs\n";
+        let kept = report_log(log, &Scrubber::bare());
+        assert!(!kept.contains("example.com"), "{kept}");
+        assert!(!kept.contains("CHAT"), "{kept}");
+        for line in [
+            "Connecting to <server>, 25565",
+            "Joining <server> as a 1.20.4 server",
+            "could not join server: Unknown host <server>: failed to lookup",
+            "reconnecting to <server> in 5 s",
+            "disconnected: Invalid server address: <server>",
+            "Reloading resource packs",
+        ] {
+            assert!(kept.contains(line), "{line} missing from {kept}");
+        }
+    }
+
+    #[test]
     fn every_kind_has_a_switch() {
         assert!(Kind::ALL.iter().all(|&k| !label(k).is_empty()));
+    }
+
+    /// With sending turned off the server can't be asked, so "Delete my data" keeps the install's
+    /// ID, as when the server can't be reached: what was sent under it can still be deleted. Only
+    /// a deletion the server answered gives the install a new ID.
+    #[test]
+    fn deleting_with_sending_off_keeps_the_id_to_ask_again() {
+        let home = std::env::temp_dir().join(format!(
+            "horizon-launcher-delete-my-data-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&home);
+        let mut consent = Consent::load(&home);
+        consent.answer(Choices::ALL);
+        consent.save(&home).unwrap();
+        let id = consent.install_id.clone();
+        let off = delete_my_data_in(&home, None, |_, _, _| panic!("the server isn't asked"));
+        assert!(off.unwrap_err().contains("HORIZON_TELEMETRY_URL=off"));
+        assert_eq!(Consent::load(&home).install_id, id);
+        let secret = consent.delete_secret.clone();
+        let asked = std::cell::Cell::new(false);
+        let said = delete_my_data_in(
+            &home,
+            Some("https://example.org".into()),
+            |_, from, proof| {
+                asked.set(from == id && proof == secret && !proof.is_empty());
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert!(asked.get() && said.contains("deleted everything"), "{said}");
+        assert_ne!(Consent::load(&home).install_id, id);
+        std::fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn a_refused_deletion_keeps_the_id_and_the_waiting_items() {
+        let home = std::env::temp_dir().join(format!(
+            "horizon-launcher-delete-refused-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&home);
+        let mut consent = Consent::load(&home);
+        consent.answer(Choices::ALL);
+        consent.save(&home).unwrap();
+        let id = consent.install_id.clone();
+        let item = Item::new(Source::Launcher, "0.1.5", Payload::Crash(Crash::default()));
+        assert!(outbox::push(&home, &item).unwrap());
+        let refused = delete_my_data_in(&home, Some("https://example.org".into()), |_, _, _| {
+            Err(
+                "the server refused this deletion (403): no valid delete secret is \
+                     registered for this install"
+                    .into(),
+            )
+        })
+        .unwrap_err();
+        assert!(refused.contains("refused"), "{refused}");
+        assert!(
+            !refused.contains("could not be reached"),
+            "a refusal is not a connection failure: {refused}"
+        );
+        assert_eq!(Consent::load(&home).install_id, id);
+        assert_eq!(outbox::pending(&home).len(), 1, "still waiting to be sent");
+        std::fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn deleting_a_legacy_install_presents_a_minted_persisted_secret() {
+        let home = std::env::temp_dir().join(format!(
+            "horizon-launcher-delete-legacy-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&home);
+        let mut consent = Consent::load(&home);
+        consent.answer(Choices::ALL);
+        consent.delete_secret.clear();
+        consent.save(&home).unwrap();
+        let id = consent.install_id.clone();
+        let at_delete = home.clone();
+        let presented = std::cell::Cell::new(String::new());
+        let persisted = std::cell::Cell::new(false);
+        let said = delete_my_data_in(
+            &home,
+            Some("https://example.org".into()),
+            |_, from, proof| {
+                persisted.set(Consent::load(&at_delete).delete_secret == proof);
+                presented.set(proof.to_owned());
+                assert_eq!(from, id);
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert!(said.contains("deleted everything"), "{said}");
+        let presented = presented.take();
+        assert!(
+            horizon_telemetry::consent::is_delete_secret(&presented),
+            "a legacy install mints a real secret: {presented}"
+        );
+        assert!(persisted.get(), "the presented secret was saved first");
+        std::fs::remove_dir_all(&home).unwrap();
+    }
+
+    /// A legacy install whose freshly minted secret cannot be saved keeps its ID and
+    /// waiting items, and the server is never asked with a secret this machine may not
+    /// retain (no upload would ever register its hash).
+    #[cfg(unix)]
+    #[test]
+    fn deleting_a_legacy_install_with_an_unsavable_secret_asks_nothing() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let home = std::env::temp_dir().join(format!(
+            "horizon-launcher-delete-unsaved-secret-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&home);
+        let mut consent = Consent::load(&home);
+        consent.answer(Choices::ALL);
+        consent.delete_secret.clear();
+        consent.save(&home).unwrap();
+        let id = consent.install_id.clone();
+        let item = Item::new(Source::Launcher, "0.1.5", Payload::Crash(Crash::default()));
+        assert!(outbox::push(&home, &item).unwrap());
+        let dir = horizon_telemetry::dir(&home);
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o500)).unwrap();
+        let asked = std::cell::Cell::new(false);
+        let refused = delete_my_data_in(&home, Some("https://example.org".into()), |_, _, _| {
+            asked.set(true);
+            Ok(())
+        })
+        .unwrap_err();
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+        assert!(refused.contains("could not be saved"), "{refused}");
+        assert!(!asked.get(), "an unsaved secret is never presented");
+        assert_eq!(Consent::load(&home).install_id, id);
+        assert_eq!(outbox::pending(&home).len(), 1, "still waiting to be sent");
+        std::fs::remove_dir_all(&home).unwrap();
     }
 }

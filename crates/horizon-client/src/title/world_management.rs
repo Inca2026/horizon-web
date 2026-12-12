@@ -1,14 +1,15 @@
 //! World-list operations. Metadata edits preserve every other NBT field;
 //! backups use vanilla's ZIP layout and never include the session lock.
 use crate::save::{read_dat, write_dat};
+use horizon_core::nbt::Tag;
 use horizon_os::fs;
-use horizon_world::nbt::Tag;
 use std::{
     io::{self, Seek, Write},
     path::{Path, PathBuf},
 };
 
-fn world_path(saves: &Path, folder: &str) -> crate::Result<PathBuf> {
+/// `saves/<folder>`, for a folder naming exactly one entry directly in `saves`.
+fn world_folder_path(saves: &Path, folder: &str) -> crate::Result<PathBuf> {
     if Path::new(folder).components().count() != 1
         || !matches!(
             Path::new(folder).components().next(),
@@ -17,7 +18,11 @@ fn world_path(saves: &Path, folder: &str) -> crate::Result<PathBuf> {
     {
         return Err("Invalid world folder".into());
     }
-    let path = saves.join(folder);
+    Ok(saves.join(folder))
+}
+
+fn world_path(saves: &Path, folder: &str) -> crate::Result<PathBuf> {
+    let path = world_folder_path(saves, folder)?;
     if !fs::symlink_metadata(&path)?.is_dir() {
         return Err("World folder is not a directory".into());
     }
@@ -25,11 +30,24 @@ fn world_path(saves: &Path, folder: &str) -> crate::Result<PathBuf> {
 }
 
 /// `DirectoryValidator.validateDirectory`: every symbolic link under the
-/// world folder, never following one. `LevelStorageSource.validateAndCreateAccess`
+/// world folder, never following one, and the world folder itself when it
+/// is a link (which `world_path` would otherwise only report as not a
+/// directory, hiding the link from callers that check the returned list).
+/// `LevelStorageSource.validateAndCreateAccess`
 /// asks this before it makes an access, and a world holding any link is not
 /// opened at all (`ContentValidationException`), so a link planted in a
 /// downloaded world cannot point the game at the rest of the disk.
+///
+/// Deliberate divergence from vanilla: `validateDirectory(levelPath, true)`
+/// passes `allowTopSymlink` — it resolves a top-level link and walks its
+/// target, forbidding only inner links. Horizon refuses the top link itself
+/// (#21627): opening through it would write `session.lock` and saves into
+/// the target directory, outside `saves`.
 pub fn symlinks(saves: &Path, folder: &str) -> crate::Result<Vec<PathBuf>> {
+    let path = world_folder_path(saves, folder)?;
+    if fs::symlink_metadata(&path)?.file_type().is_symlink() {
+        return Ok(vec![path]);
+    }
     let mut found = Vec::new();
     collect_symlinks(&world_path(saves, folder)?, &mut found)?;
     Ok(found)
@@ -54,7 +72,10 @@ pub fn rename(saves: &Path, folder: &str, name: &str) -> crate::Result<()> {
     let Some(Tag::Compound(data)) = root.get_mut("Data") else {
         return Err("Missing level data".into());
     };
-    data.insert("LevelName".into(), Tag::String(name.trim().into()));
+    data.insert(
+        "LevelName".into(),
+        Tag::String(horizon_core::java_character::trim(name).into()),
+    );
     write_dat(&path, root)
 }
 
@@ -81,7 +102,7 @@ pub fn delete(saves: &Path, folder: &str) -> crate::Result<()> {
             Err(e) if attempt >= 5 => return Err(e.into()),
             Err(e) => {
                 log::warn!("Failed to delete {}: {e}", world.display());
-                horizon_os::thread::sleep(horizon_os::time::Duration::from_millis(500));
+                horizon_os::thread::sleep(std::time::Duration::from_millis(500));
             }
         }
     }
@@ -122,7 +143,8 @@ pub(super) fn open_folder(path: &Path) -> crate::Result<()> {
     Ok(())
 }
 
-pub fn backup(saves: &Path, folder: &str) -> crate::Result<u64> {
+/// A zip of the whole world folder in the backups folder: where it is, and its size.
+pub fn backup(saves: &Path, folder: &str) -> crate::Result<(PathBuf, u64)> {
     let world = world_path(saves, folder)?;
     let backups = backups_path(saves);
     fs::create_dir_all(&backups)?;
@@ -149,15 +171,18 @@ pub fn backup(saves: &Path, folder: &str) -> crate::Result<u64> {
             Err(e) => return Err(e.into()),
         }
     };
-    let result = (|| {
+    let result: crate::Result<u64> = (|| {
         let mut zip = zip::ZipWriter::new(file);
         write_tree(&mut zip, &world, &world, folder)?;
         Ok(zip.finish()?.metadata()?.len())
     })();
-    if result.is_err() {
-        let _ = fs::remove_file(path);
+    match result {
+        Ok(bytes) => Ok((path, bytes)),
+        Err(e) => {
+            let _ = fs::remove_file(path);
+            Err(e)
+        }
     }
-    result
 }
 
 fn write_tree<W: Write + Seek>(

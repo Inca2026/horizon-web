@@ -4,10 +4,8 @@
 //! (`post_targets`) kept between frames. `post_chain` runs them; this reads what they add.
 use crate::environment::Frame;
 use crate::post_chain::{Extras, InternalTarget};
-use horizon_os::fs::PathExt;
 use horizon_polytone::expr::Program;
 use serde_json::Value as Json;
-use std::path::Path;
 
 /// A `polytone/post_chains/<path>.json`.
 struct Chain {
@@ -67,38 +65,22 @@ impl PolyGlobals {
 }
 
 /// Every `.json` under `assets/<namespace>/polytone/<kind>`, by its implicit id.
-fn files(root: &Path, kind: &str) -> Vec<(String, Json)> {
+fn files(
+    root: &horizon_assets::resource_source::ResourceSource,
+    kind: &str,
+) -> Vec<(String, Json)> {
     let mut out = Vec::new();
-    let namespaces = horizon_os::fs::read_dir(root.join("assets"))
-        .into_iter()
-        .flatten()
-        .flatten();
-    for namespace in namespaces {
-        let mut stack = vec![namespace.path().join("polytone").join(kind)];
-        while let Some(dir) = stack.pop() {
-            for entry in horizon_os::fs::read_dir(&dir)
-                .into_iter()
-                .flatten()
-                .flatten()
-            {
-                let path = entry.path();
-                if path.fs_is_dir() {
-                    stack.push(path);
-                    continue;
-                }
-                let relative = path
-                    .strip_prefix(root)
-                    .unwrap_or(&path)
-                    .to_string_lossy()
-                    .into_owned();
-                let Some(id) = horizon_polytone::implicit_id(&relative, kind) else {
-                    continue;
-                };
-                match horizon_world::json_file::read::<Json>(&path) {
-                    Ok(json) => out.push((id, json)),
-                    Err(e) => log::warn!("{relative}: {e}"),
-                }
-            }
+    for relative in root.list("assets/") {
+        let Some(id) = horizon_polytone::implicit_id(&relative, kind) else {
+            continue;
+        };
+        match root
+            .read_to_string(&relative)
+            .ok()
+            .and_then(|s| serde_json::from_str::<Json>(&s).ok())
+        {
+            Some(json) => out.push((id, json)),
+            None => log::warn!("{relative}: invalid post configuration"),
         }
     }
     out
@@ -122,7 +104,10 @@ fn compile(where_: &str, src: &Json) -> Option<Program> {
 
 impl PolytonePost {
     /// The post chains and targets of the packs merged at `root`; `None` without chains.
-    pub fn read(root: &Path, configs: horizon_polytone::pack::Configs) -> Option<Self> {
+    pub fn read(
+        root: &horizon_assets::resource_source::ResourceSource,
+        configs: horizon_polytone::pack::Configs,
+    ) -> Option<Self> {
         let chains: Vec<Chain> = files(root, "post_chains")
             .into_iter()
             .filter_map(|(id, json)| {
@@ -229,12 +214,14 @@ mod tests {
 
     #[test]
     fn chains_run_while_their_condition_holds_with_their_uniforms() {
-        let root =
-            std::env::temp_dir().join(format!("horizon-polytone-post-{}", std::process::id()));
+        let root = horizon_os::env::temp_dir().join(format!(
+            "horizon-polytone-post-{}",
+            horizon_os::process::id()
+        ));
         let write = |path: &str, text: &str| {
             let path = root.join(path);
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::write(path, text).unwrap();
+            horizon_os::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            horizon_os::fs::write(path, text).unwrap();
         };
         write(
             "assets/p/polytone/post_chains/glare.json",
@@ -245,7 +232,11 @@ mod tests {
             "assets/p/polytone/post_targets/history.json",
             r#"{"width": 1, "height": 1}"#,
         );
-        let post = PolytonePost::read(&root, Default::default()).unwrap();
+        let post = PolytonePost::read(
+            &horizon_assets::resource_source::ResourceSource::directory(root.clone()),
+            Default::default(),
+        )
+        .unwrap();
         let mut frame = Frame {
             rain: 0.25,
             ..Frame::default()
@@ -260,6 +251,6 @@ mod tests {
         assert!(extras.targets["p:history"].persistent);
         frame.rain = 1.0;
         assert!(post.frame(&frame, &PolyGlobals::default()).0.is_empty());
-        std::fs::remove_dir_all(root).unwrap();
+        horizon_os::fs::remove_dir_all(root).unwrap();
     }
 }

@@ -39,6 +39,10 @@ impl AgentBuilder {
     pub fn redirects(self, _: u32) -> Self {
         self
     }
+    /// `ureq::AgentBuilder::resolver`: nothing is resolved without a client.
+    pub fn resolver<R>(self, _: R) -> Self {
+        self
+    }
     pub fn build(self) -> Agent {
         Agent
     }
@@ -165,6 +169,7 @@ impl Transport {
         Some(NO_CLIENT)
     }
 }
+impl std::error::Error for Transport {}
 impl fmt::Display for Transport {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(NO_CLIENT)

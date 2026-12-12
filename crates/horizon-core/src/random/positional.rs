@@ -121,7 +121,7 @@ mod tests {
     #[test]
     #[ignore = "benchmark"]
     fn benchmark_legacy_positional_at() {
-        use std::time::Instant;
+        use horizon_os::time::Instant;
         let s = 123456789i64;
         let factory = LegacyPositionalRandom::new(s);
         let positions: Vec<BlockPos> = (0..10_000)

@@ -1,7 +1,7 @@
 //! The size classes of the browser's heap (`alloc.rs`): a small block has
 //! the size of its class, so freed blocks of a class can be handed out again
 //! for any size in it.
-#![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+#![cfg_attr(not(horizon_browser), allow(dead_code))]
 
 /// The largest size a thread's cache keeps.
 pub(crate) const MAX_SMALL: usize = 4096;
@@ -32,7 +32,6 @@ pub(crate) fn class_size(class: usize) -> usize {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -46,7 +45,10 @@ mod tests {
             assert!(class_size(class) >= size, "{size}");
             assert!(class >= last, "{size}");
             if class > 0 {
-                assert!(class_size(class - 1) < size, "{size} could use a smaller class");
+                assert!(
+                    class_size(class - 1) < size,
+                    "{size} could use a smaller class"
+                );
             }
             last = class;
         }

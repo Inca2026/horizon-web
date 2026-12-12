@@ -441,17 +441,19 @@ mod tests {
 
     #[test]
     fn load_prefers_optifine_over_mcpatcher() {
-        let root = std::env::temp_dir().join(format!("horizon-color-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
+        let root = horizon_os::env::temp_dir()
+            .join(format!("horizon-color-{}", horizon_os::process::id()));
+        let _ = horizon_os::fs::remove_dir_all(&root);
         for (top, colour) in [("optifine", "010101"), ("mcpatcher", "020202")] {
             let dir = root.join(format!("assets/minecraft/{top}"));
-            std::fs::create_dir_all(&dir).unwrap();
-            std::fs::write(dir.join("color.properties"), format!("lilypad={colour}")).unwrap();
+            horizon_os::fs::create_dir_all(&dir).unwrap();
+            horizon_os::fs::write(dir.join("color.properties"), format!("lilypad={colour}"))
+                .unwrap();
         }
         let c = ColorProperties::load(&root);
-        std::fs::remove_dir_all(root.join("assets/minecraft/optifine")).unwrap();
+        horizon_os::fs::remove_dir_all(root.join("assets/minecraft/optifine")).unwrap();
         let legacy = ColorProperties::load(&root);
-        let _ = std::fs::remove_dir_all(&root);
+        let _ = horizon_os::fs::remove_dir_all(&root);
         assert_eq!(c.lilypad, Some(0x010101));
         assert_eq!(c.file.as_deref(), Some(FILE));
         assert_eq!(legacy.lilypad, Some(0x020202));

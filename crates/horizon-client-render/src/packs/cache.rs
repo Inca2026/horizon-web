@@ -265,6 +265,12 @@ fn pack_signature(packs: &[Pack]) -> io::Result<String> {
         field(&mut hash, format!("{:?}", pack.overlays).as_bytes());
         field(&mut hash, format!("{:?}", pack.filter).as_bytes());
         match &pack.source {
+            Source::Opened(_) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::Unsupported,
+                    "open resource layers do not have a persistent filesystem cache key",
+                ));
+            }
             Source::Dir(path) => {
                 field(&mut hash, absolute(path)?.as_os_str().as_encoded_bytes());
                 tree(&mut hash, path, Some(pack))?;
@@ -476,7 +482,7 @@ mod tests {
     fn prune_keeps_the_most_recently_used_overlays_and_those_in_use() {
         let f = Fixture::new();
         let cache = f.0.join("cache");
-        let now = std::time::SystemTime::now();
+        let now = horizon_os::time::SystemTime::now();
         // KEEP + 4 overlays, overlay 0 used last; one more not an overlay.
         let overlays: Vec<PathBuf> = (0..KEEP + 4)
             .map(|i| {
@@ -529,7 +535,7 @@ mod tests {
         f.write("cache/00000000000000ff/assets/a.png", b"x");
         hold(&held).unwrap();
         // Older than KEEP others, and still in use.
-        let old = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+        let old = horizon_os::time::SystemTime::now() - std::time::Duration::from_secs(3600);
         fs::File::options()
             .write(true)
             .open(use_path(&held))
@@ -831,7 +837,7 @@ mod tests {
     fn a_large_zip_is_stamped_by_its_directory_and_time() {
         let f = Fixture::new();
         let path = f.0.join("large.zip");
-        let at = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1 << 30);
+        let at = horizon_os::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1 << 30);
         let write = |name: &str, first: u8, modified| {
             let mut body = vec![0u8; 1 << 18];
             body[0] = first;

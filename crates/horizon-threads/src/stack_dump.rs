@@ -7,7 +7,7 @@
 //! handler (stuck in the kernel, or deadlocked inside the handler) leaves the asker without an
 //! answer once its wait is over.
 
-use std::time::Duration;
+use horizon_os::time::Duration;
 
 /// A thread whose stack another thread can read ([`Watched::stack`]).
 #[derive(Clone, Copy, Debug)]

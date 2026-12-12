@@ -1,23 +1,28 @@
-//! Two pads' output reports, built by hand, over hidapi (docs/controllers.md "DualSense output"
-//! and "Xbox One output"). Gilrs keeps reading the pads; this crate only writes to them.
-//! [`device`] is the DualSense's: the compatible-vibration motors, the adaptive triggers, the
-//! lightbar and the player LEDs. [`xbox`] is an Xbox One pad's: its two handles and the two
-//! impulse triggers. On iOS and the web the crate builds without hidapi, which has no backend
-//! there: the links never open.
+//! Three pads' output reports, built by hand, over hidapi (docs/controllers.md "DualSense
+//! output" and "Xbox One and DualShock 4 output"). Gilrs keeps reading the pads; this crate only
+//! writes to them. [`device`] is the DualSense's: the compatible-vibration motors, the adaptive
+//! triggers, the lightbar and the player LEDs. [`xbox`] is an Xbox One pad's: its two handles and
+//! the two impulse triggers. [`dualshock`] is a DualShock 4's: its two handles. On iOS and the
+//! web the crate builds without hidapi, which has no backend there: the links never open.
 //!
 //! The DualSense's byte layout is the one documented by the Linux kernel's `hid-playstation.c`
 //! and SDL's `SDL_hidapi_ps5.c`: a 47-byte block shared by both transports, sent as report 0x02
 //! over USB and as report 0x31 over Bluetooth, where a sequence tag leads it and a CRC-32 (seeded
 //! with the byte 0xA2) closes it.
 pub mod device;
+/// A DualShock 4's output: its two handle motors (docs/controllers.md "Xbox One and DualShock 4
+/// output").
+pub mod dualshock;
 #[cfg(not(any(target_os = "ios", target_arch = "wasm32")))]
 pub mod haptics;
 #[cfg(any(target_os = "ios", target_arch = "wasm32"))]
 #[path = "haptics_stub.rs"]
 pub mod haptics;
+#[cfg(not(any(target_os = "ios", target_arch = "wasm32")))]
+mod retry;
 pub mod trigger;
 /// An Xbox One pad's output: its two handle motors and its two impulse triggers
-/// (docs/controllers.md "Xbox One output").
+/// (docs/controllers.md "Xbox One and DualShock 4 output").
 pub mod xbox;
 
 pub use device::{Link, Transport};

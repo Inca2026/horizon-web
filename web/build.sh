@@ -42,7 +42,7 @@ flags=(
 export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS="${flags[*]}"
 cargo=(cargo "+$nightly" -Z build-std=std,panic_abort)
 "${cargo[@]}" build --target wasm32-unknown-unknown --profile "$profile" \
-    -p horizon-client --bin horizon-client --no-default-features --features audio,controllers
+    -p horizon-game --bin horizon-client --no-default-features --features audio,controllers
 
 target_dir="$(cargo metadata --format-version 1 --no-deps | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')"
 mkdir -p "$dist/pkg"

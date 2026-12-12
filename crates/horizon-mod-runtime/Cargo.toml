@@ -1,0 +1,22 @@
+[package]
+name = "horizon-mod-runtime"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+description = "Engine-independent mod storage, attachment indexes and registry slot tables"
+
+[features]
+# Internal proof instrumentation; absent from normal game and mod builds.
+test-work-count = []
+
+[dependencies]
+horizon-core = { path = "../horizon-core" }
+
+# The browser's game (wasm with atomics), not a wasm mod: horizon-os builds only there and natively.
+[target.'cfg(all(target_arch = "wasm32", target_feature = "atomics"))'.dependencies]
+horizon-os = { path = "../horizon-os" }
+
+[lints]
+workspace = true

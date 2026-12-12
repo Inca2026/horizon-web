@@ -73,7 +73,8 @@ impl Others {
     }
 
     /// What the player sees: what they `chose`, else everything when the account `owns` a
-    /// cosmetic and nothing when it doesn't (a vanilla game, no request about other players).
+    /// cosmetic and nothing when it doesn't (no cosmetics drawn, none asked for; the Horizon logos
+    /// setting is separate and still asks the service about the players the mark is drawn for).
     pub fn effective(chose: Option<Self>, owns: bool) -> Self {
         chose.unwrap_or(if owns { Self::Shown } else { Self::Hidden })
     }
@@ -279,7 +280,8 @@ mod tests {
 
     #[test]
     fn a_wish_waits_until_the_service_confirms_it() {
-        let home = std::env::temp_dir().join(format!("cosmetics-prefs-{}", std::process::id()));
+        let home = horizon_os::env::temp_dir()
+            .join(format!("cosmetics-prefs-{}", horizon_os::process::id()));
         let _ = fs::remove_dir_all(&home);
         let (alex, steve) = ("a".repeat(32), "b".repeat(32));
         // Nothing asked: shown, which the service assumes too.

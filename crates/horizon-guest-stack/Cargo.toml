@@ -1,0 +1,16 @@
+[package]
+name = "horizon-guest-stack"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Guest stack reservations and executable startup without allocator dependencies"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+horizon-os = { path = "../horizon-os" }
+
+[lints]
+workspace = true

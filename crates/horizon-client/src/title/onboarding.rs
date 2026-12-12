@@ -162,7 +162,7 @@ fn title_lines(atlas: &HudAtlas) -> Vec<String> {
 impl Title {
     /// The first screen of a first launch (`addInitialScreens`).
     pub fn start_onboarding(&mut self) {
-        self.mode = Mode::Onboarding(Onboarding::new());
+        self.set_mode(Mode::Onboarding(Onboarding::new()));
     }
 
     /// `onClose`: Escape and Continue fade the screen out.
@@ -178,7 +178,7 @@ impl Title {
         if let Mode::Onboarding(screen) = &self.mode
             && screen.closed(now)
         {
-            self.mode = Mode::Main;
+            self.set_mode(Mode::Main);
             self.onboarding_finished = true;
             // The browser build's first profile waited behind this screen.
             #[cfg(target_arch = "wasm32")]
@@ -198,6 +198,7 @@ impl Title {
                 label,
                 enabled,
                 id,
+                agent_id: None,
                 icon: None,
                 trailing: icon,
                 action: None,
@@ -256,12 +257,14 @@ impl Title {
         batch: &mut HudBatch,
         w: f32,
         h: f32,
+        phases: &mut dyn FnMut(crate::screen_draw::RenderPhase, &mut HudBatch),
     ) -> usize {
         let Mode::Onboarding(screen) = &self.mode else {
             return batch.vertices.len();
         };
         screen.alpha.set(screen.fade(Instant::now()));
         crate::ui::menu_background(batch, atlas, 0.0, 0.0, w, h, false);
+        phases(crate::screen_draw::RenderPhase::Background, batch);
         let lines = title_lines(atlas);
         self.message_lines.set(lines.len());
         let first = batch.vertices.len();
@@ -315,7 +318,7 @@ impl Title {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::Duration;
+    use horizon_os::time::Duration;
 
     #[test]
     fn the_widgets_sit_where_the_layouts_put_them() {
@@ -356,6 +359,7 @@ mod tests {
         let mut title = Title::new(
             std::path::PathBuf::new(),
             std::path::Path::new("/nonexistent/horizon-test-resources"),
+            "",
         );
         title.start_onboarding();
         title.escape();

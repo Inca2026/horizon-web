@@ -1,5 +1,6 @@
 //! Downloads that reach the game folder only when their checksum matches the source's.
-use super::{safe_name, FileRef};
+use super::{plain_name, FileRef};
+use crate::i18n::trf;
 use sha1::Sha1;
 use sha2::{Digest, Sha256, Sha512};
 use std::fs;
@@ -8,18 +9,16 @@ use std::path::{Path, PathBuf};
 
 /// Hosts a file may come from: Modrinth's and CurseForge's file servers, and the release assets
 /// of Horizon's registry (and, see [`github_release_asset`], of the repository a registry entry
-/// names).
-const HOSTS: [&str; 5] = [
+/// names), besides the bases of Horizon's signed registry list for a registry file ([`fetch_from`]).
+const HOSTS: [&str; 4] = [
     "https://cdn.modrinth.com/",
     "https://edge.forgecdn.net/",
     "https://mediafilez.forgecdn.net/",
-    horizon_mods::index::FILE_HOST,
-    // The registry's files at their address before the move to horizon-rust (GitHub redirects it).
-    "https://github.com/ludovic111/horizon-mods/releases/download/",
+    horizon_platform::mod_package::index::FILE_HOST,
 ];
 /// `https://github.com/<owner>/<repo>/releases/download/<tag>/<name>`: a release asset of a mod's
 /// own repository, which the registry's index lists once its release passed the registry's checks
-/// (docs/api/mod-index.md). Only the address is vouched for here; the index's SHA-256 is what
+/// (docs/modding/src/reference/registry-index.md). Only the address is vouched for here; the index's SHA-256 is what
 /// pins the bytes, and [`save`] refuses any other.
 pub fn github_release_asset(url: &str) -> bool {
     let Some(rest) = url.strip_prefix("https://github.com/") else {
@@ -47,12 +46,26 @@ const MAX: u64 = 1 << 30;
 /// be a handshake per file, and a modpack brings hundreds.
 pub(super) fn agent(url: &str) -> ureq::Agent {
     let spec = crate::proxy::spec_for(url);
-    horizon_port_pack::net::keep("browser", spec.as_deref(), |proxy| {
+    // Kept agents are reused by slot and proxy, so loopback http gets its own slot: an agent
+    // built without `https_only` for a loopback fixture must never serve a remote address.
+    let slot = if crate::proxy::loopback(url) {
+        "browser-loopback"
+    } else {
+        "browser"
+    };
+    horizon_port_pack::net::keep(slot, spec.as_deref(), |proxy| {
         let builder = ureq::AgentBuilder::new()
             .user_agent(&format!(
-                "horizon-rust/horizon horizon-launcher/{} (github.com/horizon-rust/horizon)",
-                crate::backend::VERSION
+                "{} horizon-launcher/{} (github.com/{})",
+                crate::backend::REPO,
+                crate::backend::VERSION,
+                crate::backend::REPO
             ))
+            .https_only(!crate::proxy::loopback(url))
+            // As in `backend::agent`: a loopback agent does not follow redirects itself, so
+            // an allowed loopback http initial cannot `302` on to a plain-http remote address
+            // unchecked; `fetch_from` follows those hop by hop instead.
+            .redirects(if crate::proxy::loopback(url) { 0 } else { 5 })
             .timeout_connect(std::time::Duration::from_secs(15))
             .timeout_read(std::time::Duration::from_secs(60));
         match proxy {
@@ -64,7 +77,15 @@ pub(super) fn agent(url: &str) -> ureq::Agent {
 
 /// Why a file can't be downloaded at all, before any byte is read.
 pub fn refuse(file: &FileRef) -> Option<String> {
-    if !HOSTS.iter().any(|h| file.url.starts_with(h)) && !github_release_asset(&file.url) {
+    refuse_from(file, &|_| false)
+}
+
+/// [`refuse`], also allowing the URLs `listed` allows.
+pub(super) fn refuse_from(file: &FileRef, listed: &dyn Fn(&str) -> bool) -> Option<String> {
+    if !HOSTS.iter().any(|h| file.url.starts_with(h))
+        && !listed(&file.url)
+        && !github_release_asset(&file.url)
+    {
         return Some(format!(
             "{} isn't on Modrinth's, CurseForge's or Horizon's file servers, or a GitHub release.",
             file.url
@@ -75,7 +96,7 @@ pub fn refuse(file: &FileRef) -> Option<String> {
 
 /// [`refuse`] without the host: the name, the checksum and the size.
 fn refuse_file(file: &FileRef) -> Option<String> {
-    if safe_name(&file.name).is_none() {
+    if plain_name(&file.name).is_none() {
         return Some(format!("{:?} isn't a plain file name.", file.name));
     }
     if file.checksum().is_none() {
@@ -119,8 +140,9 @@ impl Hasher {
     }
 }
 
-/// Copies `reader` into `<folder>/<file.name>`, hashing on the way, and keeps it only when the
-/// size and checksum match: until then it is `.<name>.part`, removed on any failure.
+/// Copies `reader` into `<folder>/<name>`, `name` being the file's [`plain_name`], hashing on the
+/// way, and keeps it only when the size and checksum match: until then it is `.<name>.part`,
+/// removed on any failure.
 /// `progress` gets the fraction done.
 pub fn save(
     file: &FileRef,
@@ -145,9 +167,10 @@ pub(super) fn save_from_anywhere(
         return Err(why);
     }
     let (algo, want) = file.checksum().expect("refuse checks for one");
+    let name = plain_name(&file.name).expect("refuse checks it");
     fs::create_dir_all(folder).map_err(|e| format!("{}: {e}", folder.display()))?;
-    let target = folder.join(&file.name);
-    let part = folder.join(format!(".{}.part", file.name));
+    let target = folder.join(&name);
+    let part = folder.join(format!(".{name}.part"));
     let result = (|| {
         let mut out = fs::File::create(&part).map_err(|e| format!("{}: {e}", part.display()))?;
         let mut hasher = Hasher::for_file(file);
@@ -189,15 +212,68 @@ pub(super) fn save_from_anywhere(
 
 /// Downloads `file` into `folder`, checked as [`save`] does.
 pub fn fetch(file: &FileRef, folder: &Path, progress: &dyn Fn(f32)) -> Result<PathBuf, String> {
-    if let Some(why) = refuse(file) {
+    fetch_from(file, folder, &|_| false, progress)
+}
+
+/// [`fetch`], also from the URLs `listed` allows.
+pub(super) fn fetch_from(
+    file: &FileRef,
+    folder: &Path,
+    listed: &dyn Fn(&str) -> bool,
+    progress: &dyn Fn(f32),
+) -> Result<PathBuf, String> {
+    if let Some(why) = refuse_from(file, listed) {
         return Err(why);
     }
-    let response = agent(&file.url)
-        .get(&file.url)
-        .call()
-        .map_err(|e| match e {
-            ureq::Error::Status(code, _) => format!("{} answered {code}.", file.url),
+    // Followed hop by hop, each hop judged by `secure_url` before it is asked for (see
+    // `agent`): a loopback http initial may redirect only to loopback http or https.
+    let mut current = file.url.clone();
+    let mut response = None;
+    for _ in 0..=5 {
+        if !crate::proxy::secure_url(&current) {
+            return Err(trf("{url} must use HTTPS", &[("url", current.as_str())]));
+        }
+        let answer = agent(&current).get(&current).call().map_err(|e| match e {
+            ureq::Error::Status(code, _) => format!("{current} answered {code}."),
             ureq::Error::Transport(t) => format!("No connection: {t}"),
         })?;
-    save(file, response.into_reader(), folder, progress)
+        if (300..400).contains(&answer.status()) {
+            let Some(location) = answer.header("Location").map(str::to_owned) else {
+                return Err(format!("{current} answered {}.", answer.status()));
+            };
+            let Some(target) = crate::proxy::redirect_target(&current, &location) else {
+                return Err(format!("{current} answered {}.", answer.status()));
+            };
+            current = target;
+            continue;
+        }
+        response = Some(answer);
+        break;
+    }
+    let Some(response) = response else {
+        return Err(format!("{} redirected too many times.", file.url));
+    };
+    save_from_anywhere(file, response.into_reader(), folder, progress)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Even where a signed list allows an address, a plain-http one off the loopback is refused
+    /// before any request: the checksum it is checked against travels the same clear channel.
+    #[test]
+    fn a_listed_plain_http_address_is_still_refused() {
+        let file = FileRef {
+            url: "http://cdn.example/mod.jar".into(),
+            name: "mod.jar".into(),
+            size: 3,
+            sha512: None,
+            sha256: None,
+            sha1: Some("a94a8fe5ccb19ba61c4c0873d391e987982fbbd3".into()),
+            primary: true,
+        };
+        let error = fetch_from(&file, Path::new("unused"), &|_| true, &|_| {}).unwrap_err();
+        assert!(error.contains("HTTPS"), "{error}");
+    }
 }

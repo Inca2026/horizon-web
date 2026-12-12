@@ -135,7 +135,7 @@ mod tests {
 
     #[test]
     fn a_missing_folder_is_an_error() {
-        let dir = std::env::temp_dir().join("horizon-no-such-coc-folder");
+        let dir = horizon_os::env::temp_dir().join("horizon-no-such-coc-folder");
         assert!(
             read(&dir)
                 .unwrap_err()
@@ -145,12 +145,13 @@ mod tests {
 
     #[test]
     fn only_txt_files_are_read_by_lowercased_name() {
-        let dir = std::env::temp_dir().join(format!("horizon-coc-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("EN_US.txt"), "\u{a7}lBe nice\nplease\n").unwrap();
-        std::fs::write(dir.join("notes.md"), "ignored").unwrap();
+        let dir =
+            horizon_os::env::temp_dir().join(format!("horizon-coc-{}", horizon_os::process::id()));
+        horizon_os::fs::create_dir_all(&dir).unwrap();
+        horizon_os::fs::write(dir.join("EN_US.txt"), "\u{a7}lBe nice\nplease\n").unwrap();
+        horizon_os::fs::write(dir.join("notes.md"), "ignored").unwrap();
         let read = read(&dir).unwrap();
-        std::fs::remove_dir_all(&dir).unwrap();
+        horizon_os::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(
             read,
             vec![("en_us".to_string(), "Be nice\nplease".to_string())]

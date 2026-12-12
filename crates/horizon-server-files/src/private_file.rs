@@ -24,10 +24,11 @@ pub fn write_private(path: &Path, text: impl AsRef<[u8]>) -> io::Result<()> {
     options.write(true).create_new(true);
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    let written = options.open(&tmp).and_then(|mut file| {
-        file.write_all(text.as_ref())?;
-        file.sync_all()
-    });
+    // A temporary name taken by another writer fails here, and that writer's file is left alone:
+    // only a file this call created is removed below.
+    let mut file = options.open(&tmp)?;
+    let written = file.write_all(text.as_ref()).and_then(|()| file.sync_all());
+    drop(file);
     let result = written.and_then(|()| horizon_os::fs::rename(&tmp, path));
     if result.is_err() {
         let _ = horizon_os::fs::remove_file(&tmp);
@@ -40,10 +41,12 @@ mod tests {
     use super::*;
 
     fn scratch(name: &str) -> std::path::PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("horizon-private-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
+        let dir = horizon_os::env::temp_dir().join(format!(
+            "horizon-private-{name}-{}",
+            horizon_os::process::id()
+        ));
+        let _ = horizon_os::fs::remove_dir_all(&dir);
+        horizon_os::fs::create_dir_all(&dir).unwrap();
         dir
     }
 
@@ -53,9 +56,9 @@ mod tests {
         let path = dir.join("api.json");
         write_private(&path, "one").unwrap();
         write_private(&path, "two").unwrap();
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), "two");
-        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
-        std::fs::remove_dir_all(dir).unwrap();
+        assert_eq!(horizon_os::fs::read_to_string(&path).unwrap(), "two");
+        assert_eq!(horizon_os::fs::read_dir(&dir).unwrap().count(), 1);
+        horizon_os::fs::remove_dir_all(dir).unwrap();
     }
 
     #[cfg(unix)]
@@ -64,12 +67,17 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         let dir = scratch("mode");
         let path = dir.join("api.json");
-        std::fs::write(&path, "old token").unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        horizon_os::fs::write(&path, "old token").unwrap();
+        horizon_os::fs::set_permissions(&path, horizon_os::fs::Permissions::from_mode(0o644))
+            .unwrap();
         write_private(&path, "new token").unwrap();
-        let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        let mode = horizon_os::fs::metadata(&path)
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777;
         assert_eq!(mode, 0o600);
-        std::fs::remove_dir_all(dir).unwrap();
+        horizon_os::fs::remove_dir_all(dir).unwrap();
     }
 
     #[cfg(unix)]
@@ -77,18 +85,21 @@ mod tests {
     fn a_link_at_the_path_is_replaced_not_followed() {
         let dir = scratch("link");
         let elsewhere = dir.join("elsewhere.txt");
-        std::fs::write(&elsewhere, "untouched").unwrap();
+        horizon_os::fs::write(&elsewhere, "untouched").unwrap();
         let path = dir.join("api.json");
         std::os::unix::fs::symlink(&elsewhere, &path).unwrap();
         write_private(&path, "token").unwrap();
-        assert_eq!(std::fs::read_to_string(&elsewhere).unwrap(), "untouched");
+        assert_eq!(
+            horizon_os::fs::read_to_string(&elsewhere).unwrap(),
+            "untouched"
+        );
         assert!(
-            !std::fs::symlink_metadata(&path)
+            !horizon_os::fs::symlink_metadata(&path)
                 .unwrap()
                 .file_type()
                 .is_symlink()
         );
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), "token");
-        std::fs::remove_dir_all(dir).unwrap();
+        assert_eq!(horizon_os::fs::read_to_string(&path).unwrap(), "token");
+        horizon_os::fs::remove_dir_all(dir).unwrap();
     }
 }

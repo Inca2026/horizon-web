@@ -130,11 +130,11 @@ pub fn process() -> Counts {
     total
 }
 
+#[cfg(target_arch = "wasm32")]
+use horizon_os::alloc::Heap as Inner;
 /// The heap counted: mimalloc, or in the browser Rust's own (mimalloc is C).
 #[cfg(not(target_arch = "wasm32"))]
 use mimalloc::MiMalloc as Inner;
-#[cfg(target_arch = "wasm32")]
-use horizon_os::alloc::Heap as Inner;
 
 /// mimalloc that counts every block; a `realloc` counts as a free plus an allocation.
 pub struct CountingAllocator;

@@ -9,8 +9,8 @@
 //!   and the engine tick apart, once the engine holds as many particles as it will.
 use super::*;
 use crate::{blocks::BlockFacts, chunk::Chunk, collisions, world::World};
-use horizon_os::fs::PathExt;
 use horizon_os::time::{Duration, Instant};
+use std::path::Path;
 use std::sync::Arc;
 
 const FLOOR_Y: i32 = 289;
@@ -90,7 +90,7 @@ fn with_scene(f: impl FnOnce(&ParticleLevel)) {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../.local/horizon-client")
         .join(horizon_core::VANILLA_VERSION);
-    if !root.join("cached-collision.nbt").fs_exists() {
+    if !root.join("cached-collision.nbt").exists() {
         eprintln!("no prepared resources: skipped");
         return;
     }
@@ -124,7 +124,11 @@ fn with_scene(f: impl FnOnce(&ParticleLevel)) {
 }
 
 fn engine(parallel_min: usize, threads: usize) -> ParticleEngine {
-    let mut engine = ParticleEngine::new(Path::new(""), &HashMap::new(), &HashSet::new());
+    let mut engine = ParticleEngine::new(
+        &ResourceSource::directory(std::path::PathBuf::new()),
+        &HashMap::new(),
+        &HashSet::new(),
+    );
     engine.camera = [0.5, 298.0, 0.5];
     engine.parallel_min = parallel_min;
     engine.parallel_threads = threads;

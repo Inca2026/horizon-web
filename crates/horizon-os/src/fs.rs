@@ -10,20 +10,20 @@
 //! `Path::exists`, `is_dir` and `is_file` go to std's filesystem, which the
 //! browser lacks: call [`exists`], [`is_dir`] and [`is_file`] instead.
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(horizon_browser))]
 pub use std::fs::*;
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(horizon_browser))]
 pub fn exists(path: impl AsRef<std::path::Path>) -> bool {
     path.as_ref().exists()
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(horizon_browser))]
 pub fn is_dir(path: impl AsRef<std::path::Path>) -> bool {
     path.as_ref().is_dir()
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(horizon_browser))]
 pub fn is_file(path: impl AsRef<std::path::Path>) -> bool {
     path.as_ref().is_file()
 }
@@ -36,6 +36,8 @@ pub trait PathExt {
     fn fs_is_file(&self) -> bool;
     fn fs_metadata(&self) -> std::io::Result<Metadata>;
     fn fs_canonicalize(&self) -> std::io::Result<std::path::PathBuf>;
+    /// `Path::try_exists`: whether a file or folder is there, or the error that hid it.
+    fn fs_try_exists(&self) -> std::io::Result<bool>;
 }
 
 impl PathExt for std::path::Path {
@@ -54,12 +56,19 @@ impl PathExt for std::path::Path {
     fn fs_canonicalize(&self) -> std::io::Result<std::path::PathBuf> {
         canonicalize(self)
     }
+    fn fs_try_exists(&self) -> std::io::Result<bool> {
+        match metadata(self) {
+            Ok(_) => Ok(true),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
 }
 
-#[cfg(target_arch = "wasm32")]
+#[cfg(horizon_browser)]
 pub use web::*;
 
-#[cfg(target_arch = "wasm32")]
+#[cfg(horizon_browser)]
 mod web {
     use crate::time::SystemTime;
     use std::{
@@ -829,6 +838,15 @@ export function horizon_fetch_sync(url) {
         }
     }
     impl std::error::Error for TryLockError {}
+    /// As std's: `WouldBlock` is an error of that kind.
+    impl From<TryLockError> for io::Error {
+        fn from(error: TryLockError) -> Self {
+            match error {
+                TryLockError::Error(error) => error,
+                TryLockError::WouldBlock => io::ErrorKind::WouldBlock.into(),
+            }
+        }
+    }
 
     #[derive(Clone, Debug, Default)]
     pub struct OpenOptions {
@@ -942,6 +960,10 @@ export function horizon_fetch_sync(url) {
         }
         pub fn metadata(&self) -> io::Result<Metadata> {
             metadata(&self.path)
+        }
+        /// The path it was opened at (the page's files have no other identity).
+        pub fn path(&self) -> &Path {
+            &self.path
         }
         pub fn set_len(&self, len: u64) -> io::Result<()> {
             let mut vfs = vfs();

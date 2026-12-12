@@ -1,16 +1,18 @@
 use horizon_core::position::BlockPos;
 use horizon_os::fs::{File, OpenOptions};
-use horizon_world::{
-    chunk::{BlockState, ChunkData},
-    compression::Compression,
-    nbt::{self, Limits},
-    region::{ChunkRecord, RegionFile, RegionWriter},
-};
 use std::{
     collections::BTreeMap,
     error::Error,
     io::{Read, Write},
     path::Path,
+};
+use {
+    horizon_core::{nbt, nbt::Limits},
+    horizon_world::{
+        chunk::{BlockState, ChunkData},
+        compression::Compression,
+        region::{ChunkRecord, RegionFile, RegionWriter},
+    },
 };
 
 fn codec(name: &str) -> Result<Compression, Box<dyn Error>> {
@@ -191,7 +193,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn Error>> {
 }
 
 fn main() {
-    if let Err(error) = run(&std::env::args().skip(1).collect::<Vec<_>>()) {
+    if let Err(error) = run(&horizon_os::env::args().skip(1).collect::<Vec<_>>()) {
         eprintln!("Horizon: {error}");
         std::process::exit(2);
     }
