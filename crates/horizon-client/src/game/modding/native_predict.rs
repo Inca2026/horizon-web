@@ -1,4 +1,7 @@
-#![allow(dead_code, reason = "fork hook helpers: native mods' mixins call them, nothing in the game does")]
+#![allow(
+    dead_code,
+    reason = "fork hook helpers: native mods' mixins call them, nothing in the game does"
+)]
 //! What a client mod may show ahead of the server (API @API:incari_fast_crystal@), as vanilla's
 //! client predicts a broken block: nothing is sent, and the server's answer settles it. An end
 //! crystal the player hit taken off this client, and put back if the server keeps it; a block

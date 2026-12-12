@@ -309,10 +309,7 @@ impl Game<'_> {
         // the next ask for a stack the same in every field takes it.
         if let Some(kept) = horizon_client::stack_memo::strike::kept(stack) {
             debug_assert!(
-                horizon_client::stack_memo::same_stack(
-                    &kept,
-                    &self.item_combat_stack_built(stack)
-                ),
+                horizon_client::stack_memo::same_stack(&kept, &self.item_combat_stack_built(stack)),
                 "the kept combat view differs from a built one"
             );
             return kept;
@@ -711,10 +708,10 @@ mod item_resource_property_tests {
     #[ignore = "daily"]
     fn item_resource_changed_defaults_and_consumption() {
         use horizon_client::items::ItemStack;
+        use horizon_os::fs;
         use mod_api::{ComponentId, ItemResource, Tag};
         use serde_json::json;
         use std::path::Path;
-        use horizon_os::fs;
         fn link_fixture_source(source: &Path, target: &Path) {
             #[cfg(unix)]
             std::os::unix::fs::symlink(source, target).unwrap();
@@ -735,8 +732,10 @@ mod item_resource_property_tests {
         let resources = std::path::PathBuf::from(std::env::var("HORIZON_TEST_RESOURCES").unwrap());
         // A private default report goes through the owning resource load and all its metadata
         // readers, exactly as a registration-time change does. Shared resources stay read-only.
-        let root =
-            horizon_os::env::temp_dir().join(format!("horizon-property-defaults-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir().join(format!(
+            "horizon-property-defaults-{}",
+            horizon_os::process::id()
+        ));
         fs::create_dir(&root).unwrap();
         for entry in fs::read_dir(&resources).unwrap() {
             let entry = entry.unwrap();

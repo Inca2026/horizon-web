@@ -52,6 +52,7 @@ use horizon_client::{
     text::Text,
 };
 use horizon_core::{geometry::Vec3, random::RandomSource};
+use horizon_os::time::{Duration, Instant};
 use horizon_protocol::{
     entity_data::{ITEM_ENTITY_ITEM, Value},
     item::{Hashed, Stack},
@@ -65,7 +66,6 @@ use horizon_protocol::{
     text::{Language, plain},
 };
 use mod_api::InteractionKey;
-use horizon_os::time::{Duration, Instant};
 use std::{
     collections::{HashMap, VecDeque},
     sync::Arc,
@@ -2236,7 +2236,10 @@ impl Remote {
         self.chat_validators.clear();
     }
     /// The players listed in the tab list, by UUID, with their names.
-    #[allow(dead_code, reason = "native mods' mixins call it, nothing in the game does")]
+    #[allow(
+        dead_code,
+        reason = "native mods' mixins call it, nothing in the game does"
+    )]
     pub(super) fn tab_names(&self) -> HashMap<u128, String> {
         self.players
             .iter()

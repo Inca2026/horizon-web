@@ -2542,7 +2542,8 @@ mod tests {
             );
         }
         let casts: Vec<serde_json::Value> = serde_json::from_slice(
-            &horizon_os::fs::read(std::env::var_os("HORIZON_FISHING_CAST_REFERENCE").unwrap()).unwrap(),
+            &horizon_os::fs::read(std::env::var_os("HORIZON_FISHING_CAST_REFERENCE").unwrap())
+                .unwrap(),
         )
         .unwrap();
         assert_eq!(casts.len(), 5, "missing vanilla cast cases");
@@ -2610,9 +2611,11 @@ mod tests {
         use super::{EntityCollision, Hook, State};
         use std::io::Write;
         let input =
-            horizon_os::fs::read_to_string(std::env::var("HORIZON_BREEZE_HOOK_INPUT").unwrap()).unwrap();
+            horizon_os::fs::read_to_string(std::env::var("HORIZON_BREEZE_HOOK_INPUT").unwrap())
+                .unwrap();
         let mut out =
-            horizon_os::fs::File::create(std::env::var("HORIZON_BREEZE_HOOK_OUTPUT").unwrap()).unwrap();
+            horizon_os::fs::File::create(std::env::var("HORIZON_BREEZE_HOOK_OUTPUT").unwrap())
+                .unwrap();
         for line in input.lines() {
             let parts: Vec<_> = line.split_whitespace().collect();
             let mut hook = Hook::remote(1, Vec3::ZERO, [0, 0, 0, 1]);

@@ -339,7 +339,8 @@ mod existing_save_tests {
 
     #[test]
     fn a_save_that_is_gone_is_refused_and_the_saves_folder_is_left_as_it_was() {
-        let root = horizon_os::env::temp_dir().join(format!("existing-save-gate-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir()
+            .join(format!("existing-save-gate-{}", horizon_os::process::id()));
         let _ = horizon_os::fs::remove_dir_all(&root);
         let saves = root.join("saves");
         horizon_os::fs::create_dir_all(saves.join("empty")).unwrap();

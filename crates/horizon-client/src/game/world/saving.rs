@@ -1,13 +1,11 @@
 //! The save screen freezes simulation, but keeps pumping window events while
 //! snapshots are prepared in small batches and the region workers drain.
-use horizon_os::fs::PathExt;
 use super::{ClientQuit, Game, loading_frame};
 use horizon_client::{Result, hud::HudBatch, text::Text};
-use mod_api::{ClosingSaveOperation, ClosingSaveStage};
-use std::{
-    collections::{HashSet, VecDeque},
-};
+use horizon_os::fs::PathExt;
 use horizon_os::time::{Duration, Instant};
+use mod_api::{ClosingSaveOperation, ClosingSaveStage};
+use std::collections::{HashSet, VecDeque};
 
 pub(super) struct ClosingSave {
     pub quit: bool,

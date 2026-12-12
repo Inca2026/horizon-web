@@ -3172,11 +3172,9 @@ impl Game<'_> {
                         // The resulting target's species, for `setAngerTarget`'s
                         // hoglin hunt wait.
                         let species = match who {
-                            Who::Mob(id) => self
-                                .mobs
-                                .iter()
-                                .find(|m| m.id == id)
-                                .map(|m| m.species()),
+                            Who::Mob(id) => {
+                                self.mobs.iter().find(|m| m.id == id).map(|m| m.species())
+                            }
                             Who::Player => None,
                         };
                         let hunt_before = self.mobs[at].extra.ints[0];
@@ -3222,11 +3220,9 @@ impl Game<'_> {
                             // the anger follows the accepted target, as in
                             // the `SetTarget` arm.
                             let species = match who {
-                                Who::Mob(id) => self
-                                    .mobs
-                                    .iter()
-                                    .find(|m| m.id == id)
-                                    .map(|m| m.species()),
+                                Who::Mob(id) => {
+                                    self.mobs.iter().find(|m| m.id == id).map(|m| m.species())
+                                }
                                 Who::Player => None,
                             };
                             horizon_client::mobs::piglin::set_anger_target(
@@ -6853,12 +6849,7 @@ impl Game<'_> {
                 .filter(|&i| {
                     let m = &self.mobs[i];
                     !m.removed
-                        && named_mob_pickable(
-                            m.alive(),
-                            m.id,
-                            self.riding,
-                            self.remote_camera_id(),
-                        )
+                        && named_mob_pickable(m.alive(), m.id, self.riding, self.remote_camera_id())
                 })
                 .map(|i| (i, 0.0, [0.0; 3])),
             None => self.mob_hit(),
@@ -8809,9 +8800,7 @@ impl Game<'_> {
                 if !invisible && !horizon_client::mobs::render::hides_cape(mob, &hidden) {
                     self.player_cape_geometry(mob, chest, camera, alpha as f32, packed, out);
                 }
-                if !invisible
-                    && let Some(name) = self.remote_player_name(mob.id)
-                {
+                if !invisible && let Some(name) = self.remote_player_name(mob.id) {
                     self.player_ears_geometry(mob, name, camera, alpha as f32, packed, out);
                 }
                 self.player_elytra_geometry(mob, chest, camera, alpha as f32, packed, out);
@@ -11162,7 +11151,8 @@ mod enchanted_block_loot_breaker_tests {
     #[test]
     #[ignore = "daily"]
     fn the_entity_destroy_block_names_reaches_the_listener() {
-        let root = horizon_os::env::temp_dir().join(format!("block-loot-{}", horizon_os::process::id()));
+        let root =
+            horizon_os::env::temp_dir().join(format!("block-loot-{}", horizon_os::process::id()));
         let dir = root.join("data/minecraft/loot_table/blocks");
         horizon_os::fs::create_dir_all(&dir).unwrap();
         let table = r#"{"pools":[{"rolls":1,"conditions":[{"type":"minecraft:table_bonus",

@@ -161,7 +161,10 @@ impl Game<'_> {
     /// it first (`useItemOn`), and a sneak with something in hand doesn't skip the block
     /// (`MultiPlayerGameMode.performUseItemOn`). For a mod predicting the explosion.
     /// Client-side. API @API:incari_fast_crystal@.
-    #[allow(dead_code, reason = "native mods' mixins call it, nothing in the game does")]
+    #[allow(
+        dead_code,
+        reason = "native mods' mixins call it, nothing in the game does"
+    )]
     pub(super) fn native_anchor_set_off(&self, pos: [i32; 3]) -> bool {
         let state = self.world.block(pos[0], pos[1], pos[2]);
         if self.remote.is_none() || !self.is_anchor(state) || self.anchor_works() {

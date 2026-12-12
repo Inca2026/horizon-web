@@ -5336,7 +5336,8 @@ mod tests {
     #[test]
     fn config_dir_is_config_in_the_game_folder() {
         use super::config_dir;
-        let root = horizon_os::env::temp_dir().join(format!("horizon-config-dir-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir()
+            .join(format!("horizon-config-dir-{}", horizon_os::process::id()));
         let _ = horizon_os::fs::remove_dir_all(&root);
         assert!(!root.join("config").exists());
         let dir = config_dir(&root).unwrap();
@@ -5459,8 +5460,10 @@ mod item_fall_on_tests {
         with_mods(mods, || {
             let mut loaded = 0;
             for dimension in [crate::game::Dim::Overworld, crate::game::Dim::Nether] {
-                let scratch = horizon_os::env::temp_dir()
-                    .join(format!("item-loan-{}-{dimension:?}", horizon_os::process::id()));
+                let scratch = horizon_os::env::temp_dir().join(format!(
+                    "item-loan-{}-{dimension:?}",
+                    horizon_os::process::id()
+                ));
                 super::super::native_entity_refs::tests::with_game(|game| {
                     game.world_root = scratch.clone();
                     game.enter_level(dimension).unwrap();
@@ -5587,8 +5590,8 @@ pub(super) mod particle_count_tests {
     use horizon_client::entities::ExperienceOrb;
     use horizon_client::particles::{FireworkExplosion, ParticleOptions, ParticleType};
     use horizon_core::geometry::Vec3;
-    use mod_api::ClientHost;
     use horizon_os::time::Duration;
+    use mod_api::ClientHost;
 
     fn orb(at: Vec3) -> ExperienceOrb {
         ExperienceOrb {

@@ -94,8 +94,10 @@ mod tests {
                 super::super::super::mods::register_enchantment_damage_effects();
                 crate::game::native_entity_refs::tests::with_game(|game| {
                     game.options.dedicated = Some(Vec::new());
-                    let root = horizon_os::env::temp_dir()
-                        .join(format!("horizon-damage-effects-{}", horizon_os::process::id()));
+                    let root = horizon_os::env::temp_dir().join(format!(
+                        "horizon-damage-effects-{}",
+                        horizon_os::process::id()
+                    ));
                     let pack = root.join("datapacks/effects");
                     let definitions = pack.join("data/damage_test/enchantment");
                     horizon_os::fs::create_dir_all(&definitions).unwrap();

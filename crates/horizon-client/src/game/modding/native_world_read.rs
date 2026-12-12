@@ -606,8 +606,8 @@ mod tests {
     #[ignore = "daily"]
     fn tag_and_fluid_reads_follow_vanilla_and_load_nothing() {
         with_game(|game| {
-            let dir =
-                horizon_os::env::temp_dir().join(format!("horizon-tag-reads-{}", horizon_os::process::id()));
+            let dir = horizon_os::env::temp_dir()
+                .join(format!("horizon-tag-reads-{}", horizon_os::process::id()));
             game.session_lock = Some(horizon_client::save::SessionLock::acquire(&dir).unwrap());
             let registry = game.pack.assets.registry;
             let stone = registry.default_state("minecraft:stone").unwrap();

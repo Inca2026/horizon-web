@@ -20,6 +20,7 @@ mod tests {
     use horizon_client::gfx::ScreenshotRequest;
     use horizon_client::save::{Level, WorldPreset};
     use horizon_client::title::WorldOptions;
+    use horizon_os::time::{Duration, Instant};
     use mod_api::{
         ClientHost, ClosingSaveOperation, ClosingSaveScreenDrawEvent, ClosingSaveStage, Hooks,
         ModEntry, Mods,
@@ -27,7 +28,6 @@ mod tests {
     use std::path::Path;
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
     use std::sync::{Arc, Mutex, mpsc};
-    use horizon_os::time::{Duration, Instant};
 
     type Observation = (
         ClosingSaveOperation,

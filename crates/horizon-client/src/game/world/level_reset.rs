@@ -250,7 +250,8 @@ mod tests {
 
     #[test]
     fn the_terrain_of_a_level_goes_and_its_border_and_other_levels_stay() {
-        let root = horizon_os::env::temp_dir().join(format!("level-reset-erase-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir()
+            .join(format!("level-reset-erase-{}", horizon_os::process::id()));
         let _ = fs::remove_dir_all(&root);
         let overworld = root.join("dimensions/minecraft/overworld");
         let nether = root.join("dimensions/minecraft/the_nether");
@@ -288,7 +289,8 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_linked_level_folder_is_refused_and_what_it_leads_to_stays() {
-        let root = horizon_os::env::temp_dir().join(format!("level-reset-link-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir()
+            .join(format!("level-reset-link-{}", horizon_os::process::id()));
         let _ = fs::remove_dir_all(&root);
         let outside = root.join("outside");
         write(&outside.join("region/r.0.0.mca"));

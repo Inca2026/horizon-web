@@ -6,8 +6,8 @@ use super::Game;
 pub(super) use horizon_client_gameplay::transient_blocks::TransientBlocks;
 use horizon_client_gameplay::transient_blocks::shows_block;
 use horizon_client_render::render_geometry::Vertex;
-use horizon_world::registry::BlockStateId;
 use horizon_os::time::Instant;
+use horizon_world::registry::BlockStateId;
 
 impl Game<'_> {
     /// `ClientPacketListener.handleAddTransientBlockPacket`.

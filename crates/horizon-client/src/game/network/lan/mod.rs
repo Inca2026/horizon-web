@@ -6850,8 +6850,10 @@ mod merchant_packet_tests {
         use std::sync::{Arc, atomic::AtomicI32, mpsc};
 
         crate::game::native_entity_refs::tests::with_game(|game| {
-            game.world_root = horizon_os::env::temp_dir()
-                .join(format!("horizon-merchant-packet-{}", horizon_os::process::id()));
+            game.world_root = horizon_os::env::temp_dir().join(format!(
+                "horizon-merchant-packet-{}",
+                horizon_os::process::id()
+            ));
             game.build_registries();
             game.set_allow_commands(true);
 

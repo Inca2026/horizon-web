@@ -72,14 +72,16 @@ mod tests {
 
     #[test]
     fn mismatched_account_sessions_are_consumed_and_refused() {
-        let dir = horizon_os::env::temp_dir().join(format!("hz-split-account-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir()
+            .join(format!("hz-split-account-{}", horizon_os::process::id()));
         horizon_os::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("session.json");
         horizon_os::fs::write(&file, r#"{"name":"Ann","uuid":"00000000000000000000000000000001","access_token":"unused","user_type":"msa"}"#).unwrap();
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            horizon_os::fs::set_permissions(&file, horizon_os::fs::Permissions::from_mode(0o600)).unwrap();
+            horizon_os::fs::set_permissions(&file, horizon_os::fs::Permissions::from_mode(0o600))
+                .unwrap();
         }
         let json = serde_json::json!([{"name":"Ann", "uuid":"00000000000000000000000000000002", "file":file}]).to_string();
         let (sessions, unavailable) = parse(&json);
@@ -94,7 +96,8 @@ mod tests {
 
     #[test]
     fn every_listed_session_file_is_consumed() {
-        let dir = horizon_os::env::temp_dir().join(format!("hz-split-consumed-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir()
+            .join(format!("hz-split-consumed-{}", horizon_os::process::id()));
         horizon_os::fs::create_dir_all(&dir).unwrap();
         let file = |n: &str| {
             let file = dir.join(format!("session-{n}.json"));
@@ -102,7 +105,11 @@ mod tests {
             #[cfg(unix)]
             {
                 use std::os::unix::fs::PermissionsExt;
-                horizon_os::fs::set_permissions(&file, horizon_os::fs::Permissions::from_mode(0o600)).unwrap();
+                horizon_os::fs::set_permissions(
+                    &file,
+                    horizon_os::fs::Permissions::from_mode(0o600),
+                )
+                .unwrap();
             }
             file
         };

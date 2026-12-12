@@ -7,6 +7,7 @@
 //! entity pass). Nothing is timed while no session runs: each hot site reads one thread-local.
 use super::{Game, tick_profile};
 use horizon_client::{fast_hash::FxHashMap, spans::Span};
+use horizon_os::time::Instant;
 use mod_api::{
     ChunkCost, EventTraceEntry, EventTraceRefusal, ModHookCost, ProfileCost, ProfileHandle,
     ProfileLevel, ProfileRefusal, ProfileReport, ProfileScope,
@@ -15,7 +16,6 @@ use std::{
     cell::{Cell, RefCell},
     sync::atomic::{AtomicBool, Ordering},
 };
-use horizon_os::time::Instant;
 
 /// The longest session, in ticks (one hour).
 const MAX_TICKS: u32 = 72_000;

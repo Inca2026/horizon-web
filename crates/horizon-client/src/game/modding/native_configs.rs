@@ -13,11 +13,11 @@
 //! symbolic link on the path, at most `CONFIG_FILE_MAX` bytes.
 use super::Game;
 use super::native_config_files::{read_config, write_config};
+use horizon_os::fs;
+use horizon_os::time::{Duration, Instant};
 pub use mod_api::game::ConfigFile;
 use mod_api::{ConfigFileError, ConfigPath};
-use horizon_os::fs;
 use std::path::{Path, PathBuf};
-use horizon_os::time::{Duration, Instant};
 
 /// How often the files' modification times are read.
 const CHECK_EVERY: Duration = Duration::from_secs(1);

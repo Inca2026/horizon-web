@@ -1,4 +1,7 @@
-#![allow(dead_code, reason = "a fork hook point: native mods' mixins call it, nothing in the game does")]
+#![allow(
+    dead_code,
+    reason = "a fork hook point: native mods' mixins call it, nothing in the game does"
+)]
 use super::*;
 
 /// `path` if it names a resource of the packs' own: relative, plain names,

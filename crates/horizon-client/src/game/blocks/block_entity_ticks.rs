@@ -409,11 +409,7 @@ impl Game<'_> {
                 if this.world.block_entities.get(&pos).is_some()
                     && this.world.block_entities.warn_invalid_once(ticker)
                 {
-                    let kind_name = this
-                        .world
-                        .block_entities
-                        .get(&pos)
-                        .map_or("?", ticker_name);
+                    let kind_name = this.world.block_entities.get(&pos).map_or("?", ticker_name);
                     let state = this.world.block(pos.0, pos.1, pos.2);
                     let state_name = this
                         .pack
@@ -423,7 +419,9 @@ impl Game<'_> {
                         .map_or("?", |definition| &*definition.name);
                     log::warn!(
                         "Horizon: Block entity {kind_name} @ ({}, {}, {}) state {state_name} invalid for ticking:",
-                        pos.0, pos.1, pos.2
+                        pos.0,
+                        pos.1,
+                        pos.2
                     );
                 }
                 continue;
@@ -1012,8 +1010,10 @@ mod add_blocks_tests {
         const DECLARED: &str = "add_blocks_test:declared";
         if std::env::var_os(FLAG).is_none() {
             for case in ["valid", "quiet", "bad_class", "bad_block", "bad_type"] {
-                let scratch = horizon_os::env::temp_dir()
-                    .join(format!("horizon-add-blocks-{}-{case}", horizon_os::process::id()));
+                let scratch = horizon_os::env::temp_dir().join(format!(
+                    "horizon-add-blocks-{}-{case}",
+                    horizon_os::process::id()
+                ));
                 horizon_os::fs::create_dir_all(&scratch).unwrap();
                 let mut child = std::process::Command::new(horizon_os::env::current_exe().unwrap());
                 child.args(["--ignored", "--exact", "game::block_entity_ticks::add_blocks_tests::vanilla_template_membership_creates_ticks_and_saves", "--nocapture"])

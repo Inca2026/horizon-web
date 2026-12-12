@@ -221,8 +221,10 @@ mod tests {
     fn bare_state() -> super::super::ServerState {
         use super::super::{BanList, IpBanList, Lists, OpList, SLOW_TICK_MS, WhiteList};
         use std::sync::{Arc, Mutex, mpsc};
-        let dir =
-            horizon_os::env::temp_dir().join(format!("horizon-control-console-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir().join(format!(
+            "horizon-control-console-{}",
+            horizon_os::process::id()
+        ));
         horizon_os::fs::create_dir_all(&dir).unwrap();
         let lists = Lists {
             ops: OpList::new(dir.join("ops.json")),

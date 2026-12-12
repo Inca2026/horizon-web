@@ -1160,8 +1160,7 @@ impl Game<'_> {
         let decorated: std::collections::HashMap<u128, horizon_client::text::Text> = players
             .iter()
             .map(|p| {
-                let mut name =
-                    tab_list::name_for_display(p, &self.score.board).resolve_legacy();
+                let mut name = tab_list::name_for_display(p, &self.score.board).resolve_legacy();
                 self.native_tab_list_name(p.uuid, Some(p.uuid) == own, &mut name);
                 (p.uuid, name)
             })

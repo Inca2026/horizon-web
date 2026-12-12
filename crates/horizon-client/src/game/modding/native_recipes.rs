@@ -797,8 +797,8 @@ mod tests {
                 .collect()
         }
         let base = PathBuf::from(std::env::var_os("HORIZON_TEST_RESOURCES").unwrap());
-        let scratch =
-            horizon_os::env::temp_dir().join(format!("horizon-one-book-id-{}", horizon_os::process::id()));
+        let scratch = horizon_os::env::temp_dir()
+            .join(format!("horizon-one-book-id-{}", horizon_os::process::id()));
         let _ = horizon_os::fs::remove_dir_all(&scratch);
         let dir = scratch.join("tagger");
         for (name, text) in [

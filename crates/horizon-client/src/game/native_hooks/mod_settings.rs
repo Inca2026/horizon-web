@@ -107,7 +107,8 @@ mod tests {
         let mods: mod_api::Mods = vec![ModEntry::new("a", Box::new(Settings))].into();
         mod_platform::testing::with_mods(mods.clone(), || {
             mod_platform::__private::part_tests::install_parts_fixture(&mods).unwrap();
-            let root = horizon_os::env::temp_dir().join(format!("settings-carry-{}", horizon_os::process::id()));
+            let root = horizon_os::env::temp_dir()
+                .join(format!("settings-carry-{}", horizon_os::process::id()));
             fs::create_dir_all(root.join("b")).unwrap();
             fs::write(root.join("b/secret"), "secret").unwrap();
             let a = root.join("a");

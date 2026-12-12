@@ -1433,8 +1433,10 @@ mod hover_tests {
     #[ignore = "daily"]
     fn a_dialog_keeps_hover_tooltip_and_hand_cursor_under_overlaid_plain_text() {
         with_client_game(|game| {
-            let root = horizon_os::env::temp_dir()
-                .join(format!("horizon-dialog-draw-hover-{}", horizon_os::process::id()));
+            let root = horizon_os::env::temp_dir().join(format!(
+                "horizon-dialog-draw-hover-{}",
+                horizon_os::process::id()
+            ));
             let _ = horizon_os::fs::remove_dir_all(&root);
             let mut png_bytes = Vec::new();
             {

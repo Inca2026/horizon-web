@@ -1649,7 +1649,6 @@ impl Drop for Finished {
     }
 }
 
-
 /// `BanIpCommands.banIp`'s `commands.banip.info`: the count of affected players and
 /// `EntitySelector.joinNames` of them (their `Player.getDisplayName`, a gray ", " between
 /// them). None when no one is affected, as vanilla sends no line then.
@@ -1806,7 +1805,9 @@ impl Game<'_> {
         self.native_commands.overrides = crate::game::native_server::command_overrides(&props.raw);
         // Main's WorldLoader: a new world's dimensions come from
         // server.properties before the server starts.
-        let world_dir = horizon_os::env::current_dir()?.join(&universe).join(&level_name);
+        let world_dir = horizon_os::env::current_dir()?
+            .join(&universe)
+            .join(&level_name);
         let new_world = !world_dir.join("level.dat").fs_exists();
         if new_world {
             self.write_world_gen(&world_dir, &props, bonus_chest)?;
@@ -3672,12 +3673,12 @@ mod tests {
         Options, StartupControl, capture_log, log, log_from, overload_warning, panic_message,
         parse_whitelist_bypass,
     };
+    use horizon_os::fs;
+    use horizon_os::time::{SystemTime, UNIX_EPOCH};
     use std::{
         io::{self, BufRead, BufReader, Read, Write},
         process::{Command, Stdio},
     };
-    use horizon_os::fs;
-    use horizon_os::time::{SystemTime, UNIX_EPOCH};
 
     /// An emergency save waits for the server's run to save and give up on the
     /// timeout; on the server thread itself it returns at once, as the tick
@@ -3686,8 +3687,8 @@ mod tests {
     #[test]
     fn an_emergency_save_waits_for_the_run_and_gives_up_at_the_timeout() {
         use super::{EmergencyStop, Finished};
-        use std::sync::atomic::Ordering;
         use horizon_os::time::{Duration, Instant};
+        use std::sync::atomic::Ordering;
 
         // A run that saves when it is asked to: the guard marks it finished as
         // the server's teardown does on its way out.
@@ -4161,7 +4162,8 @@ mod tests {
     #[test]
     fn the_console_does_not_ban_again_who_is_banned_already() {
         use super::{BanList, Lists, NameAndId};
-        let dir = horizon_os::env::temp_dir().join(format!("horizon-console-ban-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir()
+            .join(format!("horizon-console-ban-{}", horizon_os::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let mut lists = Lists {
             ops: super::OpList::new(dir.join("ops.json")),
@@ -4201,7 +4203,8 @@ mod tests {
     #[test]
     fn old_mutes_are_reported_while_the_file_holds_active_ones_whatever_is_installed() {
         use super::{BanList, removed_moderation_warning};
-        let dir = horizon_os::env::temp_dir().join(format!("horizon-mutes-left-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir()
+            .join(format!("horizon-mutes-left-{}", horizon_os::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         let mutes = dir.join("chat-filter-mutes.json");
@@ -4242,7 +4245,10 @@ mod tests {
     #[test]
     fn an_old_mutes_file_that_cant_be_read_is_reported() {
         use super::{BanList, removed_moderation_warning};
-        let dir = horizon_os::env::temp_dir().join(format!("horizon-mutes-unread-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir().join(format!(
+            "horizon-mutes-unread-{}",
+            horizon_os::process::id()
+        ));
         let _ = fs::remove_dir_all(&dir);
         // A folder where the file should be: reading it fails, and not with `NotFound`.
         let mutes = dir.join("chat-filter-mutes.json");
@@ -4258,7 +4264,8 @@ mod tests {
     #[test]
     fn old_mutes_and_temporary_bans_are_reported_until_punishments_is_installed() {
         use super::{BanEntry, BanList, NameAndId, removed_moderation_warning};
-        let dir = horizon_os::env::temp_dir().join(format!("horizon-moved-bans-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir()
+            .join(format!("horizon-moved-bans-{}", horizon_os::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         let mutes = dir.join("chat-filter-mutes.json");
@@ -4312,7 +4319,8 @@ mod tests {
     #[test]
     fn every_running_temporary_ban_is_told_whatever_its_source_names() {
         use super::{BanEntry, BanList, NameAndId, removed_moderation_warning};
-        let dir = horizon_os::env::temp_dir().join(format!("horizon-any-source-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir()
+            .join(format!("horizon-any-source-{}", horizon_os::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         let mut bans = BanList::new(dir.join("banned-players.json"));
@@ -4347,8 +4355,10 @@ mod tests {
         use super::{BanList, Lists, NameAndId};
         use horizon_server_files::duration::now_millis;
         use horizon_server_files::user_lists::format_date;
-        let dir =
-            horizon_os::env::temp_dir().join(format!("horizon-legacy-tempban-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir().join(format!(
+            "horizon-legacy-tempban-{}",
+            horizon_os::process::id()
+        ));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         // The file keeps whole seconds; an hour either side of now leaves the clock no say.
@@ -4407,7 +4417,8 @@ mod tests {
     fn a_temporarily_banned_player_is_refused_with_the_end_until_it_has_passed() {
         use super::{BanEntry, BanList, Lists, NameAndId};
         use horizon_server_files::duration::now_millis;
-        let dir = horizon_os::env::temp_dir().join(format!("horizon-can-login-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir()
+            .join(format!("horizon-can-login-{}", horizon_os::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let mut lists = Lists {
             ops: super::OpList::new(dir.join("ops.json")),
@@ -4494,8 +4505,10 @@ mod tests {
             ("::ffff:203.0.113.7", "203.0.113.7"),
             ("0:0:0:0:0:0:0:1", "::1"),
         ] {
-            let dir =
-                horizon_os::env::temp_dir().join(format!("horizon-ip-spellings-{}", horizon_os::process::id()));
+            let dir = horizon_os::env::temp_dir().join(format!(
+                "horizon-ip-spellings-{}",
+                horizon_os::process::id()
+            ));
             let _ = fs::remove_dir_all(&dir);
             fs::create_dir_all(&dir).unwrap();
             let mut lists = Lists {
@@ -4760,8 +4773,10 @@ mod force_upgrade_tests {
     /// DataVersion before the server starts, with `Main.forceUpgrade`'s log lines.
     #[test]
     fn force_upgrade_rewrites_old_chunks_before_the_server_starts() {
-        let dir =
-            horizon_os::env::temp_dir().join(format!("horizon-force-upgrade-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir().join(format!(
+            "horizon-force-upgrade-{}",
+            horizon_os::process::id()
+        ));
         let _ = horizon_os::fs::remove_dir_all(&dir);
         horizon_os::fs::create_dir_all(&dir).unwrap();
         horizon_client::save::write_dat(

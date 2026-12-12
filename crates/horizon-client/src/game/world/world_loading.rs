@@ -821,8 +821,7 @@ pub(super) fn level_shapes(
         .map(|l| l.enabled_features)
         .unwrap_or_default();
     let saved = horizon_client::save::data_pack_selection(world_root);
-    let enabled =
-        horizon_client::datapack::enabled_ids(saved.as_ref(), &packs, &enabled_features);
+    let enabled = horizon_client::datapack::enabled_ids(saved.as_ref(), &packs, &enabled_features);
     let enabled: Vec<_> = enabled
         .iter()
         .filter_map(|id| packs.iter().find(|p| &p.id == id))
@@ -1964,8 +1963,8 @@ mod tests {
         let registry = horizon_client::assets::Assets::load(&root)
             .unwrap()
             .registry;
-        let world =
-            horizon_os::env::temp_dir().join(format!("horizon-mod-terrain-{}", horizon_os::process::id()));
+        let world = horizon_os::env::temp_dir()
+            .join(format!("horizon-mod-terrain-{}", horizon_os::process::id()));
         horizon_os::fs::create_dir_all(&world).unwrap();
         let (overrides, _) = worldgen_overrides_of(&world, &root, &biomes, &[], &[]);
         let shapes = shapes_of(&overrides);

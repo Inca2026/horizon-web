@@ -366,12 +366,7 @@ impl Pool {
             // lowered priority, and lowering it again from there would put it
             // in the idle class on Linux, where a thread's nice is its own.
             let lowered = IN_POOL.get();
-            #[cfg(not(target_arch = "wasm32"))]
-            let builder = horizon_guest_stack::builder();
-            // A Web Worker: the browser sets its stack.
-            #[cfg(target_arch = "wasm32")]
-            let builder = horizon_os::thread::Builder::new();
-            builder
+            horizon_guest_stack::builder()
                 .name(format!("{name}-{i}"))
                 .spawn(move || {
                     IN_POOL.set(true);

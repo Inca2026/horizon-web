@@ -849,14 +849,13 @@ static ACCOUNT_NOTICES_QUEUED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
 fn account_status() -> Option<crate::ban_notice::AccountStatus> {
-    ACCOUNT_STATUS
-        .read()
+    horizon_os::sync::read(&ACCOUNT_STATUS)
         .unwrap_or_else(|e| e.into_inner())
         .clone()
 }
 
 fn store_account_status(status: crate::ban_notice::AccountStatus) {
-    *ACCOUNT_STATUS.write().unwrap_or_else(|e| e.into_inner()) = Some(status);
+    *horizon_os::sync::write(&ACCOUNT_STATUS).unwrap_or_else(|e| e.into_inner()) = Some(status);
 }
 
 /// Land a fetched status in tests, as the fetch thread would.
@@ -868,7 +867,7 @@ pub fn set_account_status_for_test(status: crate::ban_notice::AccountStatus) {
 /// Forget the landed status in tests, so no later poll in the process applies it.
 #[cfg(any(test, feature = "test-account-status"))]
 pub fn clear_account_status_for_test() {
-    *ACCOUNT_STATUS.write().unwrap_or_else(|e| e.into_inner()) = None;
+    *horizon_os::sync::write(&ACCOUNT_STATUS).unwrap_or_else(|e| e.into_inner()) = None;
 }
 
 /// Apply the fetched account's social properties (`Minecraft`'s constructor:

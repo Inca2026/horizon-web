@@ -53,8 +53,9 @@ fn is_player() -> bool {
 
 impl Game<'_> {
     pub(super) fn run_boat_authority_fixture(&mut self, directory: &Path) -> Result<()> {
-        let cases: Vec<Case> =
-            serde_json::from_str(&horizon_os::fs::read_to_string(directory.join("inputs.json"))?)?;
+        let cases: Vec<Case> = serde_json::from_str(&horizon_os::fs::read_to_string(
+            directory.join("inputs.json"),
+        )?)?;
         let mut output = Vec::new();
         for case in cases {
             self.boats.clear();

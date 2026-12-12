@@ -1523,8 +1523,8 @@ pub(super) mod interact_vibration_tests {
     fn a_content_mods_rod_casts_and_reels_in() {
         let Some(_) = with_game("minecraft:stick", |game| {
             // A world with a data pack has tables of its own, which take the mod's item.
-            let dir =
-                horizon_os::env::temp_dir().join(format!("horizon-content-rod-{}", horizon_os::process::id()));
+            let dir = horizon_os::env::temp_dir()
+                .join(format!("horizon-content-rod-{}", horizon_os::process::id()));
             let _ = horizon_os::fs::remove_dir_all(&dir);
             let tags = dir.join("datapacks/rods/data/ruby/tags/item");
             horizon_os::fs::create_dir_all(&tags).unwrap();

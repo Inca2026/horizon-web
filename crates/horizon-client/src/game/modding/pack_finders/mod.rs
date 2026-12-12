@@ -1,6 +1,5 @@
 //! Mod-supplied repository sources. Discovery owns the metadata and retained
 //! readers; selection and resource/data reloads use the ordinary pack paths.
-use horizon_os::fs::PathExt;
 use super::{Game, api_values::TryIntoEngine, mods::ModsState};
 use horizon_assets::resource_source::{ResourceSource, stays_inside};
 use horizon_client::{
@@ -8,6 +7,7 @@ use horizon_client::{
     pack_screen::{PackInfo, Source as ScreenSource, load_icon},
     packs::{self, Pack, Position, Source},
 };
+use horizon_os::fs::PathExt;
 use mod_api::{
     ClientHost, HookId, Host, HostSide, PackFinderError, PackFinders, PackPosition,
     PackRegistration, PackSource, PackType, ServerHost,

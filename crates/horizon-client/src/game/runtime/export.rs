@@ -14,6 +14,8 @@ use horizon_client::{
     gfx::{ExportFrame, FRAME_EXPORT_STALL_TIMEOUT, pack_uniforms::FrameTiming},
     packet_source::PacketSource as _,
 };
+use horizon_os::thread::{self, JoinHandle};
+use horizon_os::time::{Duration, Instant};
 pub(super) use live::ExportIngress;
 use live::LiveExport;
 use mod_api::{ExportState, ExportStatus};
@@ -22,8 +24,6 @@ use std::{
     collections::HashSet,
     sync::{Arc, mpsc::sync_channel},
 };
-use horizon_os::thread::{self, JoinHandle};
-use horizon_os::time::{Duration, Instant};
 
 const STALL: Duration = Duration::from_secs(30);
 const NS_PER_MS: u64 = 1_000_000;
@@ -2665,11 +2665,13 @@ mod tests {
         assert_eq!(stopped["frames_written"], 1);
         let dir = session.folder.path();
         let manifest: Value =
-            serde_json::from_slice(&horizon_os::fs::read(dir.join("export.json")).unwrap()).unwrap();
+            serde_json::from_slice(&horizon_os::fs::read(dir.join("export.json")).unwrap())
+                .unwrap();
         assert_eq!(manifest["state"], "stopped");
         assert_eq!(manifest["frames_written"], 1);
-        let file =
-            std::io::BufReader::new(horizon_os::fs::File::open(dir.join("frame_000000.png")).unwrap());
+        let file = std::io::BufReader::new(
+            horizon_os::fs::File::open(dir.join("frame_000000.png")).unwrap(),
+        );
         let mut reader = png::Decoder::new(file).read_info().unwrap();
         let mut pixels = vec![0; 16 * 16 * 3];
         reader.next_frame(&mut pixels).unwrap();

@@ -2747,8 +2747,8 @@ mod tests {
     #[test]
     #[ignore = "daily"]
     fn animation_clock_survives_pause_freeze_resume_and_time_updates() {
-        use horizon_protocol::packets::play;
         use horizon_os::time::Duration;
+        use horizon_protocol::packets::play;
         super::super::native_entity_refs::tests::with_client_game(|game| {
             game.clock = horizon_client::clock::FixedStep::client();
             game.texture_ticks = 0;

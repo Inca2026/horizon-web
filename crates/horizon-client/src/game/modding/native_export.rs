@@ -352,8 +352,8 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn an_encoder_without_fd_output_leaves_the_take_name_and_budget_available() {
-        use std::os::unix::fs::PermissionsExt;
         use horizon_os::fs;
+        use std::os::unix::fs::PermissionsExt;
 
         let game = tempfile::tempdir().unwrap();
         let encoder = game.path().join("encoder");
@@ -445,8 +445,8 @@ mod tests {
 
     #[cfg(unix)]
     fn encoder_that_disappears_after_probe(game: &std::path::Path) -> std::path::PathBuf {
-        use std::os::unix::fs::PermissionsExt;
         use horizon_os::fs;
+        use std::os::unix::fs::PermissionsExt;
 
         let encoder = game.join("encoder");
         // The probe succeeds, but the next process cannot launch this file.

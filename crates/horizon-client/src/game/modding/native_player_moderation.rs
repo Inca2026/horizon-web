@@ -368,8 +368,10 @@ mod tests {
 
     #[test]
     fn a_ban_in_force_is_not_replaced_but_an_ended_one_is() {
-        let file =
-            horizon_os::env::temp_dir().join(format!("horizon-mod-ban-{}.json", horizon_os::process::id()));
+        let file = horizon_os::env::temp_dir().join(format!(
+            "horizon-mod-ban-{}.json",
+            horizon_os::process::id()
+        ));
         let _ = horizon_os::fs::remove_file(&file);
         let mut bans = BanList::new(&file);
         let now = now_millis();

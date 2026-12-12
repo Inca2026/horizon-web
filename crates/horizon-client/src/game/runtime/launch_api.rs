@@ -293,7 +293,10 @@ mod tests {
             .unwrap()
             .unwrap();
         assert!(o.fullscreen && o.session_stdin);
-        assert_eq!(o.game_dir, Some(horizon_os::env::current_dir().unwrap().join("g")));
+        assert_eq!(
+            o.game_dir,
+            Some(horizon_os::env::current_dir().unwrap().join("g"))
+        );
         assert!(parse(&["--launch-api"]).unwrap().is_none());
         assert!(parse(&["--no-such-option"]).is_err());
     }
@@ -303,7 +306,10 @@ mod tests {
     fn developer_offline_never_consumes_inherited_sessions() {
         if let Some(file) = std::env::var_os("OFFLINE_SESSION_TEST_FILE") {
             assert!(parse(&["--developer-single-player"]).is_err());
-            assert_eq!(horizon_os::fs::read(file).unwrap(), b"unconsumed session sentinel");
+            assert_eq!(
+                horizon_os::fs::read(file).unwrap(),
+                b"unconsumed session sentinel"
+            );
             return;
         }
         let root = tempfile::tempdir().unwrap();
@@ -361,17 +367,16 @@ mod tests {
     #[test]
     fn game_uses_the_command_selection_context() {
         use horizon_mod_package::selection::{LaunchArguments, content_packages};
-        use std::{
-            collections::BTreeSet,
-            process::Command,
-        };
         use horizon_os::fs;
+        use std::{collections::BTreeSet, process::Command};
         let nonce = horizon_os::time::SystemTime::now()
             .duration_since(horizon_os::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let root =
-            horizon_os::env::temp_dir().join(format!("launch-selection-{}-{nonce}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir().join(format!(
+            "launch-selection-{}-{nonce}",
+            horizon_os::process::id()
+        ));
         for (file, id) in [
             ("horizon-mods/base.hmod", "base"),
             ("other/horizon-mods/other.hmod", "other"),

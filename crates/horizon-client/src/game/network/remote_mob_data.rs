@@ -814,8 +814,8 @@ mod tests {
     #[ignore = "run by tools/test_mob_air_parity.py"]
     fn mob_air_parity_fixture() {
         use std::io::Write;
-        let input =
-            horizon_os::fs::read_to_string(std::env::var("HORIZON_MOB_AIR_INPUT").unwrap()).unwrap();
+        let input = horizon_os::fs::read_to_string(std::env::var("HORIZON_MOB_AIR_INPUT").unwrap())
+            .unwrap();
         let mut output =
             horizon_os::fs::File::create(std::env::var("HORIZON_MOB_AIR_OUTPUT").unwrap()).unwrap();
         for line in input.lines() {
@@ -974,9 +974,11 @@ mod tests {
     fn raider_celebration_parity_fixture() {
         use std::io::Write;
         let input =
-            horizon_os::fs::read_to_string(std::env::var("HORIZON_RAIDER_SYNC_INPUT").unwrap()).unwrap();
+            horizon_os::fs::read_to_string(std::env::var("HORIZON_RAIDER_SYNC_INPUT").unwrap())
+                .unwrap();
         let mut output =
-            horizon_os::fs::File::create(std::env::var("HORIZON_RAIDER_SYNC_OUTPUT").unwrap()).unwrap();
+            horizon_os::fs::File::create(std::env::var("HORIZON_RAIDER_SYNC_OUTPUT").unwrap())
+                .unwrap();
         for line in input.lines() {
             let mut fields = line.split_whitespace();
             let kind = fields.next().unwrap();
@@ -1140,10 +1142,11 @@ mod tests {
     #[test]
     fn a_happy_ghast_and_a_nautilus_take_their_babyhood() {
         use horizon_client::mobs::MobTypes;
-        use std::sync::Arc;
         use horizon_os::fs;
+        use std::sync::Arc;
 
-        let root = horizon_os::env::temp_dir().join(format!("horizon-baby-flag-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir()
+            .join(format!("horizon-baby-flag-{}", horizon_os::process::id()));
         fs::create_dir_all(&root).unwrap();
         fs::write(
             root.join("entity-types.json"),
@@ -1609,13 +1612,14 @@ mod tests {
     fn a_synced_boost_starts_the_client_timer() {
         use horizon_client::mobs::MobTypes;
         use horizon_core::geometry::trig::Mth;
+        use horizon_os::fs;
         use horizon_world::native_load_context::{
             DataLoadOrigin, LoadContext, LoadInputs, LoopSide,
         };
         use std::sync::Arc;
-        use horizon_os::fs;
 
-        let root = horizon_os::env::temp_dir().join(format!("horizon-boost-sync-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir()
+            .join(format!("horizon-boost-sync-{}", horizon_os::process::id()));
         fs::create_dir_all(&root).unwrap();
         fs::write(
             root.join("entity-types.json"),

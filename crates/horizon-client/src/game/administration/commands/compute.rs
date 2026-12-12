@@ -566,12 +566,9 @@ mod tests {
     fn published_predicates_and_nested_provider_shorthand_evaluate() {
         use crate::game::*;
         use horizon_assets::resource_source::{ResourceRoot, ResourceSource};
-        use serde_json::json;
-        use std::{
-            path::PathBuf,
-            sync::Arc,
-        };
         use horizon_os::time::Instant;
+        use serde_json::json;
+        use std::{path::PathBuf, sync::Arc};
 
         let root = PathBuf::from(
             std::env::var_os("HORIZON_TEST_RESOURCES")

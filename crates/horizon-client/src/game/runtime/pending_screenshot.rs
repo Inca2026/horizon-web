@@ -2,11 +2,8 @@
 //! [`WAIT`] when no frame was drawn, naming why, instead of waiting for good (#19436).
 
 use horizon_client::gfx::{NotDrawn, ScreenshotRequest};
-use std::{
-    path::PathBuf,
-    sync::mpsc::Sender,
-};
 use horizon_os::time::{Duration, Instant};
+use std::{path::PathBuf, sync::mpsc::Sender};
 
 /// How long a control screenshot waits for a drawn frame, in wall time.
 pub(super) const WAIT: Duration = Duration::from_secs(5);

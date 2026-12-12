@@ -148,8 +148,8 @@ impl Game<'_> {
 mod tests {
     use super::*;
     use horizon_client::mobs::{Mob, MobTypes, finalize};
-    use std::sync::Arc;
     use horizon_os::fs;
+    use std::sync::Arc;
 
     /// #19135: a vanilla server syncs a cold strider's movement speed with
     /// `Strider.SUFFOCATING_MODIFIER` (-0.34F, add_multiplied_base). Its rider's
@@ -157,8 +157,10 @@ mod tests {
     /// modifier once.
     #[test]
     fn a_cold_striders_synced_speed_counts_its_slowdown_once() {
-        let root =
-            horizon_os::env::temp_dir().join(format!("horizon-strider-speed-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir().join(format!(
+            "horizon-strider-speed-{}",
+            horizon_os::process::id()
+        ));
         fs::create_dir_all(&root).unwrap();
         fs::write(
             root.join("entity-types.json"),

@@ -146,7 +146,8 @@ mod tests {
     /// A world saved with `gone`, a mod no test loads, and its block namespace.
     fn world_with_gone_mod(name: &str) -> std::path::PathBuf {
         use horizon_core::nbt::Tag;
-        let dir = horizon_os::env::temp_dir().join(format!("horizon-{name}-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir()
+            .join(format!("horizon-{name}-{}", horizon_os::process::id()));
         let _ = horizon_os::fs::remove_dir_all(&dir);
         let entry = Tag::compound([
             ("ModId", Tag::String("gone".into())),

@@ -1149,7 +1149,9 @@ mod tests {
             shown_in(&inside, &home),
             "reports/profile-20261113-190003Z.hzperf"
         );
-        let elsewhere = horizon_os::env::temp_dir().join("captures").join("a.hzperf");
+        let elsewhere = horizon_os::env::temp_dir()
+            .join("captures")
+            .join("a.hzperf");
         assert_eq!(shown_in(&elsewhere, &home), elsewhere.display().to_string());
     }
 

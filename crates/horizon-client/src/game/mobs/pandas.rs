@@ -171,8 +171,10 @@ mod pickup_tests {
         game.level.health = 20.0;
         game.creative = false;
         // A world of its own under the temporary folder, never the cwd.
-        game.world_root =
-            horizon_os::env::temp_dir().join(format!("horizon-panda-pickup-world-{}", horizon_os::process::id()));
+        game.world_root = horizon_os::env::temp_dir().join(format!(
+            "horizon-panda-pickup-world-{}",
+            horizon_os::process::id()
+        ));
         let _ = horizon_os::fs::remove_dir_all(&game.world_root);
         game.build_registries();
         game.set_allow_commands(true);

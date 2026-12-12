@@ -1,4 +1,7 @@
-#![allow(dead_code, reason = "a fork hook point: native mods' mixins call it, nothing in the game does")]
+#![allow(
+    dead_code,
+    reason = "a fork hook point: native mods' mixins call it, nothing in the game does"
+)]
 use super::*;
 
 /// An active effect as a client mod reads it (`native_effect`).

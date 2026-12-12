@@ -1157,8 +1157,10 @@ mod tests {
                     game.world.block_entities.get(&(4, 64, 0)).unwrap().clone(),
                 ));
                 let mut disk = horizon_client::save::SaveDir::new(
-                    horizon_os::env::temp_dir()
-                        .join(format!("horizon-fluid-roundtrip-{}", horizon_os::process::id())),
+                    horizon_os::env::temp_dir().join(format!(
+                        "horizon-fluid-roundtrip-{}",
+                        horizon_os::process::id()
+                    )),
                     horizon_client::save::LevelShape::OVERWORLD,
                 );
                 disk.enable_trusted_fluid_load();

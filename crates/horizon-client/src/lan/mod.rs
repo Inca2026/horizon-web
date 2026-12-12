@@ -1145,13 +1145,7 @@ impl Lan {
             }
         };
         // Configuration payload handlers of wasm mods run on this thread.
-        #[cfg(not(target_arch = "wasm32"))]
         horizon_guest_stack::spawn("horizon-local-conn".into(), serve)?;
-        // The browser's threads are workers (horizon_os), with no guest stack to ask for.
-        #[cfg(target_arch = "wasm32")]
-        horizon_os::thread::Builder::new()
-            .name("horizon-local-conn".into())
-            .spawn(serve)?;
         Ok(client)
     }
     /// Everything the connection threads reported since the last call.
@@ -1633,13 +1627,7 @@ fn admit(shared: &Arc<Shared>, stream: Accepted, addr: SocketAddr) -> Option<Joi
         handle(stream, addr, counted);
     };
     // Configuration payload handlers of wasm mods run on this thread.
-    #[cfg(not(target_arch = "wasm32"))]
     let thread = horizon_guest_stack::spawn("horizon-lan-conn".into(), serve);
-    // The browser's threads are workers (horizon_os), with no guest stack to ask for.
-    #[cfg(target_arch = "wasm32")]
-    let thread = horizon_os::thread::Builder::new()
-        .name("horizon-lan-conn".into())
-        .spawn(serve);
     if thread.is_err() {
         shared.close_before_play(&pending, flood::Outcome::Other);
     }

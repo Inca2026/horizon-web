@@ -3232,7 +3232,8 @@ mod enchantment_snapshot_tests {
         .unwrap();
         game.build_registries();
 
-        let dir = horizon_os::env::temp_dir().join(format!("horizon-h024-model-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir()
+            .join(format!("horizon-h024-model-{}", horizon_os::process::id()));
         let _ = horizon_os::fs::remove_dir_all(&dir);
         let pack = dir.join("datapacks/model");
         let tags = pack.join("data/h024/tags/enchantment");

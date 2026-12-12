@@ -2091,7 +2091,8 @@ mod tests {
     /// replaced (a new modification time) is read again.
     #[test]
     fn a_mods_live_switch_verdict_is_read_once_per_version_of_it() {
-        let dir = horizon_os::env::temp_dir().join(format!("horizon-verdict-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir()
+            .join(format!("horizon-verdict-{}", horizon_os::process::id()));
         let _ = horizon_os::fs::remove_dir_all(&dir);
         let ruby = dir.join("ruby");
         horizon_os::fs::create_dir_all(ruby.join("assets/ruby/lang")).unwrap();
@@ -2187,8 +2188,10 @@ mod tests {
     struct Fixture(PathBuf);
     impl Fixture {
         fn new(label: &str) -> Self {
-            let dir = horizon_os::env::temp_dir()
-                .join(format!("horizon-game-mods-{}-{label}", horizon_os::process::id()));
+            let dir = horizon_os::env::temp_dir().join(format!(
+                "horizon-game-mods-{}-{label}",
+                horizon_os::process::id()
+            ));
             horizon_os::fs::create_dir_all(&dir).unwrap();
             Self(dir)
         }
@@ -3320,7 +3323,10 @@ mod concurrent_content_tests {
     use super::*;
     #[test]
     fn mods_read_at_once_keep_their_order_and_their_own_errors() {
-        let dir = horizon_os::env::temp_dir().join(format!("horizon-read-at-once-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir().join(format!(
+            "horizon-read-at-once-{}",
+            horizon_os::process::id()
+        ));
         let _ = horizon_os::fs::remove_dir_all(&dir);
         let paths: Vec<PathBuf> = (0..12).map(|i| dir.join(format!("m{i}"))).collect();
         for (i, path) in paths.iter().enumerate() {

@@ -320,7 +320,8 @@ mod tests {
     #[ignore = "daily"]
     fn saved_raids_are_found_before_the_first_raid_tick() {
         with_game(|game| {
-            let root = horizon_os::env::temp_dir().join(format!("raid-early-{}", horizon_os::process::id()));
+            let root = horizon_os::env::temp_dir()
+                .join(format!("raid-early-{}", horizon_os::process::id()));
             game.world_root = root.clone();
             assert!(game.raid_command_create([10, 70, 10], 2));
             game.save_raids();

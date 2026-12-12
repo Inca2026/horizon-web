@@ -258,7 +258,7 @@ impl Streaming {
                 // Invalidate any older in-flight worker job for this section so its stale
                 // `Done::Meshed` is discarded when it finishes.
                 self.meshing.remove(&(x, sy, z));
-                let recycled = self.shared.meshes.lock().unwrap().take();
+                let recycled = horizon_os::sync::lock(&self.shared.meshes).unwrap().take();
                 let mesh = mesh_section(
                     &context,
                     &settings,

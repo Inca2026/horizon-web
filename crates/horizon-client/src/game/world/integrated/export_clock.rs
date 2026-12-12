@@ -2,15 +2,13 @@
 
 use super::{Flags, Game, Integrated, Task};
 use horizon_client::{Result, net::EXPORT_FENCE};
-use horizon_protocol::buf::Writer;
-use std::{
-    sync::{
-        Arc, Mutex,
-        atomic::{AtomicBool, AtomicU64, Ordering},
-        mpsc::Sender,
-    },
-};
 use horizon_os::time::Instant;
+use horizon_protocol::buf::Writer;
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicBool, AtomicU64, Ordering},
+    mpsc::Sender,
+};
 
 #[derive(Default)]
 pub(super) struct Slot(Mutex<Option<Arc<Ticks>>>, AtomicBool);
@@ -43,7 +41,7 @@ impl Slot {
     }
 
     pub(super) fn interrupt(&self) {
-        if let Some(ticks) = self.0.lock().unwrap().take() {
+        if let Some(ticks) = horizon_os::sync::lock(&self.0).unwrap().take() {
             ticks.release();
         }
     }

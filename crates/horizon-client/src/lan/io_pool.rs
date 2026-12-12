@@ -377,13 +377,7 @@ fn start(threads: usize) -> std::io::Result<Pool> {
         });
         let mine = worker.clone();
         // Payload handlers of wasm mods run on these threads (the server's network root).
-        #[cfg(not(target_arch = "wasm32"))]
         horizon_guest_stack::spawn(format!("horizon-net-{n}"), move || run(poll, &mine))?;
-        // The browser's threads are workers (horizon_os), with no guest stack to ask for.
-        #[cfg(target_arch = "wasm32")]
-        horizon_os::thread::Builder::new()
-            .name(format!("horizon-net-{n}"))
-            .spawn(move || run(poll, &mine))?;
         workers.push(worker);
     }
     Ok(Pool { workers })

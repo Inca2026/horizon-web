@@ -816,7 +816,8 @@ mod tests {
     #[test]
     fn outcomes_and_refusals_survive_renderer_resets() {
         use super::{NativeShaders, fingerprint, outcome, refused, remember};
-        let root = horizon_os::env::temp_dir().join(format!("horizon-acceptance-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir()
+            .join(format!("horizon-acceptance-{}", horizon_os::process::id()));
         horizon_os::fs::create_dir_all(&root).unwrap();
         let file = root.join("post.wgsl");
         horizon_os::fs::write(&file, "first files").unwrap();
@@ -850,8 +851,10 @@ mod tests {
     #[test]
     fn stable_options_are_in_the_reload_signature_and_override_keeps_its_path() {
         use super::{NativeShaders, fingerprint};
-        let dir =
-            horizon_os::env::temp_dir().join(format!("horizon-native-identity-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir().join(format!(
+            "horizon-native-identity-{}",
+            horizon_os::process::id()
+        ));
         let pack = dir.join("native-test_mod");
         horizon_os::fs::create_dir_all(&pack).unwrap();
         horizon_os::fs::write(pack.join(horizon_shader_api::MANIFEST),
@@ -905,7 +908,8 @@ mod tests {
     #[test]
     fn a_refused_manifest_stops_the_pack_and_a_failing_stage_does_not() {
         use super::manifest_refused;
-        let pack = horizon_os::env::temp_dir().join(format!("horizon-refused-{}", horizon_os::process::id()));
+        let pack = horizon_os::env::temp_dir()
+            .join(format!("horizon-refused-{}", horizon_os::process::id()));
         horizon_os::fs::create_dir_all(&pack).unwrap();
         let write = |api: &str, extra: &str| {
             let text = format!(
@@ -970,7 +974,8 @@ mod tests {
     #[test]
     fn new_block_tags_rebuild_only_a_pack_that_names_one() {
         use super::NativeShaders;
-        let root = horizon_os::env::temp_dir().join(format!("horizon-retag-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir()
+            .join(format!("horizon-retag-{}", horizon_os::process::id()));
         for (blocks, rebuilt) in [("\"#logs\"", true), ("\"oak_log\"", false)] {
             horizon_os::fs::create_dir_all(&root).unwrap();
             horizon_os::fs::write(
@@ -998,8 +1003,10 @@ mod tests {
     #[test]
     fn cached_refusal_updates_stamp_so_restoring_cancelled_revision_rebuilds() {
         use super::{NativeShaders, ScanAction, remember};
-        let path =
-            horizon_os::env::temp_dir().join(format!("horizon-cached-refusal-{}", horizon_os::process::id()));
+        let path = horizon_os::env::temp_dir().join(format!(
+            "horizon-cached-refusal-{}",
+            horizon_os::process::id()
+        ));
         let now = horizon_os::time::Instant::now();
         let stamp_a = Some(1_u64);
         let stamp_b = Some(2_u64);

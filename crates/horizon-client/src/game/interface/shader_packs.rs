@@ -1566,7 +1566,8 @@ mod native_pack_tests {
     fn a_picked_pack_with_ray_tracing_asks_the_device_for_ray_queries() {
         use crate::game::native_shaders::{fingerprint, remember};
         use horizon_client::settings::Settings;
-        let root = horizon_os::env::temp_dir().join(format!("horizon-rt-pick-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir()
+            .join(format!("horizon-rt-pick-{}", horizon_os::process::id()));
         let manifest = |name: &str, extra: &str| {
             let dir = root.join(name);
             horizon_os::fs::create_dir_all(&dir).unwrap();
@@ -1624,7 +1625,8 @@ mod native_pack_tests {
         use crate::game::native_shaders::{fingerprint, remember_look};
         use horizon_client::settings::Settings;
         use horizon_client_render::graphics::HdrMode;
-        let root = horizon_os::env::temp_dir().join(format!("horizon-kept-frame-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir()
+            .join(format!("horizon-kept-frame-{}", horizon_os::process::id()));
         let path = root.join("kept");
         horizon_os::fs::create_dir_all(&path).unwrap();
         horizon_os::fs::write(path.join(horizon_shader_api::MANIFEST),

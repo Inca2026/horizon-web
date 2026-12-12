@@ -2564,11 +2564,14 @@ mod empty_ingredient_placement_tests {
             vec![mod_api::ModEntry::new("empty_fixture", Box::new(Predicate))].into(),
             || {
                 crate::game::native_entity_refs::tests::with_game(|game| {
-                    let dir = horizon_os::env::temp_dir()
-                        .join(format!("horizon-empty-ingredients-{}", horizon_os::process::id()));
+                    let dir = horizon_os::env::temp_dir().join(format!(
+                        "horizon-empty-ingredients-{}",
+                        horizon_os::process::id()
+                    ));
                     let pack = dir.join("datapacks/empty");
                     horizon_os::fs::create_dir_all(pack.join("data/empty_fixture/recipe")).unwrap();
-                    horizon_os::fs::create_dir_all(pack.join("data/empty_fixture/tags/item")).unwrap();
+                    horizon_os::fs::create_dir_all(pack.join("data/empty_fixture/tags/item"))
+                        .unwrap();
                     horizon_os::fs::write(
                         pack.join("pack.mcmeta"),
                         r#"{"pack":{"description":"fixture"}}"#,

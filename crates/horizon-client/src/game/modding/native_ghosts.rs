@@ -1,4 +1,7 @@
-#![allow(dead_code, reason = "fork hook helpers: native mods' mixins call them, nothing in the game does")]
+#![allow(
+    dead_code,
+    reason = "fork hook helpers: native mods' mixins call them, nothing in the game does"
+)]
 //! Ghost blocks a mod hands over (`native_ghosts`, `native_ghost_revision`,
 //! `native_ghost_section`): block states drawn see-through in the world,
 //! depth-tested, fully lit, at the mod's opacity: a schematic still to be

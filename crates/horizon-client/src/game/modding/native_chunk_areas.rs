@@ -137,6 +137,7 @@ mod tests {
         view_pass::tests::{Sent, host_a_viewer, open_game, sent},
     };
     use horizon_client::lan::{Out, viewed_levels::areas as engine};
+    use horizon_os::time::{Duration, Instant};
     use mod_api::{
         ChunkArea,
         ChunkAreaMode::*,
@@ -144,7 +145,6 @@ mod tests {
         content::crash::{ModCall, ModGuard},
     };
     use std::sync::mpsc::Receiver;
-    use horizon_os::time::{Duration, Instant};
 
     fn in_mod(id: &'static str) -> ModGuard {
         mod_platform::content::crash::enter_native_mod(ModCall {

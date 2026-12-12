@@ -24,6 +24,7 @@ use horizon_core::{
     geometry::Vec3 as Position,
     nbt::{Compound, JavaString, Tag},
 };
+use horizon_os::time::{Duration, Instant};
 use mod_api::{
     GuiEntity, GuiEntityError, GuiEntityLook, GuiEntityView, GuiPlayerProfile,
     GuiPlayerProfileError, GuiPlayerSkinError, Identifier, PlayerModel,
@@ -32,7 +33,6 @@ use std::{
     cell::RefCell,
     sync::{Arc, Weak},
 };
-use horizon_os::time::{Duration, Instant};
 
 /// How many entities made for `GuiEntity::Kind` are kept: a mob page shows a
 /// few at once, and a learner's four models.

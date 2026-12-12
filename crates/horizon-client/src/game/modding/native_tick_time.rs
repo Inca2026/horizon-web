@@ -17,11 +17,11 @@ impl Game<'_> {
 #[cfg(test)]
 mod tests {
     use crate::game::native_entity_refs::tests::{with_client_game, with_game};
+    use horizon_os::time::{Duration, Instant};
     use mod_api::{
         Hooks, HostSide, LevelTickPreEvent, ModEntry, ServerHost, ServerTickEvent, ServerTickPhase,
     };
     use std::sync::{Arc, Mutex};
-    use horizon_os::time::{Duration, Instant};
 
     #[test]
     #[ignore = "daily"]

@@ -134,12 +134,7 @@ pub fn par_chunks_mut_with<T: Send>(
         let helpers = worker_count().saturating_sub(1).clamp(1, count - 1);
         let threads: Vec<_> = (0..helpers)
             .filter_map(|_| {
-                #[cfg(not(target_arch = "wasm32"))]
-                let builder = horizon_guest_stack::builder();
-                // A Web Worker's stack is set where the browser starts it.
-                #[cfg(target_arch = "wasm32")]
-                let builder = horizon_os::thread::Builder::new();
-                builder
+                horizon_guest_stack::builder()
                     .spawn_scoped(scope, || {
                         server_core::leave_reserved();
                         work()
@@ -1156,7 +1151,7 @@ pub fn release_summary() -> String {
     // A thread answers within `RELEASE_POLL` of an ask, so at the ask itself most have not yet:
     // the count for the ask before it is what says whether the wiring reaches them.
     let (watchers, now, previous, stale) = {
-        let answers = ANSWERS.lock().unwrap_or_else(|e| e.into_inner());
+        let answers = horizon_os::sync::lock(&ANSWERS).unwrap_or_else(|e| e.into_inner());
         let now = answers.iter().filter(|entry| entry.answered == ask).count();
         let previous = answers
             .iter()

@@ -334,9 +334,10 @@ impl Game<'_> {
             && let Some(remote) = &mut self.remote
         {
             let streaming = &self.streaming;
-            remote
-                .viewed
-                .mesh_frame(|| streaming.viewed_mesh_source(), horizon_os::time::Instant::now());
+            remote.viewed.mesh_frame(
+                || streaming.viewed_mesh_source(),
+                horizon_os::time::Instant::now(),
+            );
         }
     }
     /// Persist the columns this commit unloaded, in vanilla's order: their

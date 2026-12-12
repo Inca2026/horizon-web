@@ -52,8 +52,16 @@ pub(super) const NO_ANSWER: &str =
 
 /// The server thread holds its `Game` by value and runs every tick on it.
 /// It reserves the same guest limit and host headroom as the main thread.
+#[cfg(not(target_arch = "wasm32"))]
 const SERVER_THREAD_STACK: usize =
     horizon_guest_stack::GUEST_STACK_BYTES + horizon_guest_stack::HOST_HEADROOM;
+/// The browser's server thread is a worker whose stack comes out of the wasm memory every thread
+/// shares: room for [`WEB_FUNCTION_STACK_BYTES`] of `/function` nesting and the host below it.
+#[cfg(target_arch = "wasm32")]
+const SERVER_THREAD_STACK: usize = WEB_FUNCTION_STACK_BYTES + horizon_guest_stack::HOST_HEADROOM;
+/// How much of the browser's server stack nested functions may use (`MAX_FUNCTION_DEPTH`).
+#[cfg(target_arch = "wasm32")]
+pub(crate) const WEB_FUNCTION_STACK_BYTES: usize = 24 * 1024 * 1024;
 
 /// `horizon_threads::server_core::take`, told in the log: the server thread keeps one physical
 /// core while cooperating workers avoid it, until the hold drops as the thread ends.

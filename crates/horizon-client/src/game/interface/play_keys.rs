@@ -568,8 +568,10 @@ mod global_mouse_tests {
     /// A playing game whose options (and screenshots) save into a scratch
     /// player folder, as the fullbright key tests' does.
     fn with_scratch_game(test: impl FnOnce(&mut Game<'_>, &std::path::Path)) {
-        let scratch =
-            horizon_os::env::temp_dir().join(format!("horizon-global-mouse-{}", horizon_os::process::id()));
+        let scratch = horizon_os::env::temp_dir().join(format!(
+            "horizon-global-mouse-{}",
+            horizon_os::process::id()
+        ));
         horizon_os::fs::create_dir_all(&scratch).unwrap();
         if horizon_client::logging::player_dir_override().is_none() {
             horizon_client::logging::set_player_dir(scratch.clone());

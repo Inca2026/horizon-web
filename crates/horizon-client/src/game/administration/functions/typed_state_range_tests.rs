@@ -8,7 +8,9 @@ mod typed_state_range_read_tests {
         let mut game = crate::game::game_tests::tests::server_game(&mut resources);
         let source =
             std::path::PathBuf::from(std::env::var_os("HORIZON_TYPED_RANGE_PACK").unwrap());
-        game.world_root = horizon_os::env::current_dir().unwrap().join("typed-range-world");
+        game.world_root = horizon_os::env::current_dir()
+            .unwrap()
+            .join("typed-range-world");
         let target = game.world_root.join("datapacks/typed_ranges");
         let preds = target.join("data/ranges/predicate");
         horizon_os::fs::create_dir_all(&preds).unwrap();

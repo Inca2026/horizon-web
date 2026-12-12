@@ -12,11 +12,11 @@ impl Game<'_> {
 mod tests {
     use super::super::super::native_entity_refs::tests::{run_fresh_cases, with_client_game};
     use super::super::particle_count_tests::frame_scene;
+    use horizon_os::time::Duration;
     use mod_api::{
         ClientHost, FlipFrameEvent, Hooks, ModEntry, RenderFramePostEvent, RenderFramePreEvent,
     };
     use std::sync::{Arc, Mutex};
-    use horizon_os::time::Duration;
 
     struct Moments(Arc<Mutex<Vec<&'static str>>>);
     #[mod_api::__subscriptions]

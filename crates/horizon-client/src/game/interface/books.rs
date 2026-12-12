@@ -2010,8 +2010,10 @@ mod lectern_books_tag_tests {
     fn a_packs_lectern_books_entry_goes_onto_the_lectern() {
         let mut resources = None;
         let mut game = server_game(&mut resources);
-        let dir =
-            horizon_os::env::temp_dir().join(format!("horizon-lectern-books-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir().join(format!(
+            "horizon-lectern-books-{}",
+            horizon_os::process::id()
+        ));
         let _ = horizon_os::fs::remove_dir_all(&dir);
         let tags = dir.join("datapacks/books/data/minecraft/tags/item");
         horizon_os::fs::create_dir_all(&tags).unwrap();

@@ -1,8 +1,8 @@
 //! `player_last_played`: when a player, on or off, last played.
 use super::Game;
 use horizon_client::lan::playerdata;
-use std::path::Path;
 use horizon_os::time::{SystemTime, UNIX_EPOCH};
+use std::path::Path;
 
 /// Milliseconds since the Unix epoch at `time`; None for a time before it or past an `i64`.
 fn epoch_millis(time: SystemTime) -> Option<i64> {
@@ -45,7 +45,8 @@ mod tests {
     /// The saved file's own modification time, in milliseconds; no file reads None.
     #[test]
     fn a_saved_files_modification_time_is_when_the_player_last_played() {
-        let dir = horizon_os::env::temp_dir().join(format!("native-last-played-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir()
+            .join(format!("native-last-played-{}", horizon_os::process::id()));
         let _ = horizon_os::fs::remove_dir_all(&dir);
         let uuid = 0x1234_u128;
         assert_eq!(saved_millis(&dir, uuid), None, "no file");

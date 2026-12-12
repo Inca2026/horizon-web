@@ -1321,8 +1321,10 @@ mod mutable_output_tests {
     #[test]
     fn array_outputs_are_admitted_only_after_every_stack_passes_resident_limits() {
         prepare_stack_boundary_tests();
-        let root =
-            horizon_os::env::temp_dir().join(format!("horizon-api-array-output-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir().join(format!(
+            "horizon-api-array-output-{}",
+            horizon_os::process::id()
+        ));
         horizon_os::fs::create_dir_all(&root).unwrap();
         horizon_os::fs::write(
             root.join("items.json"),

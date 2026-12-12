@@ -283,7 +283,7 @@ impl ViewedMeshing {
     }
 
     fn free(&mut self, id: u64, set: LevelSet) {
-        let mut queue = self.jobs.queue.lock().unwrap();
+        let mut queue = horizon_os::sync::lock(&self.jobs.queue).unwrap();
         let before = queue.len();
         queue.retain(|job| job.level != id);
         self.jobs
@@ -398,7 +398,7 @@ impl ViewedMeshing {
         let sections = world.layout().sections();
         let source = source.for_level(level.nether_shading);
         let columns: Vec<_> = world.dirty_sections.columns().map(|(c, _)| c).collect();
-        let mut queue = self.jobs.queue.lock().unwrap();
+        let mut queue = horizon_os::sync::lock(&self.jobs.queue).unwrap();
         for (x, z) in columns {
             if room == 0 {
                 break;

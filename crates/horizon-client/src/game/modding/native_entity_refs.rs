@@ -3253,7 +3253,8 @@ pub(super) mod tests {
             // A player saved in creative (game mode 1, mayfly and instabuild)
             // joins again: without force they stay creative; forced into the
             // default mode (survival) they get its abilities.
-            let root = horizon_os::env::temp_dir().join(format!("abilities-force-{}", horizon_os::process::id()));
+            let root = horizon_os::env::temp_dir()
+                .join(format!("abilities-force-{}", horizon_os::process::id()));
             game.world_root = root.clone();
             game.lan
                 .as_mut()
@@ -4447,9 +4448,9 @@ pub(super) mod tests {
     fn level_shapes_use_empty_context() {
         use super::super::{Audio, Game, Options, Progress, Settings, load_resources};
         use horizon_client::chunk::Chunk;
+        use horizon_os::time::Instant;
         use mod_api::{Authority, BlockShapeKind};
         use std::sync::Arc;
-        use horizon_os::time::Instant;
 
         let root = std::path::PathBuf::from(std::env::var_os("HORIZON_TEST_RESOURCES").unwrap());
         let settings = Settings::default();
@@ -4590,9 +4591,9 @@ pub(super) mod tests {
     fn level_block_writes_validate_and_change_world() {
         use super::super::{Audio, Game, Options, Progress, Settings, load_resources};
         use horizon_client::{chunk::Chunk, items::ItemStack};
+        use horizon_os::time::Instant;
         use mod_api::{Authority, BlockUpdateFlags, HostTransaction};
         use std::sync::Arc;
-        use horizon_os::time::Instant;
 
         let root = std::path::PathBuf::from(std::env::var_os("HORIZON_TEST_RESOURCES").unwrap());
         let settings = Settings::default();

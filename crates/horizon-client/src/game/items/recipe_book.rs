@@ -26,12 +26,12 @@ use horizon_client::{
     text::{Style, Text},
     ui::{EditBox, blit_sprite},
 };
+use horizon_os::time::{Duration, Instant};
 use mod_api::{RecipeTransferCheck, RecipeTransferResult};
 use std::{
     collections::BTreeSet,
     hash::{Hash, Hasher},
 };
-use horizon_os::time::{Duration, Instant};
 
 const WIDTH: f32 = 147.0;
 const HEIGHT: f32 = 166.0;

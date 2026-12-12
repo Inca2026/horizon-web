@@ -440,7 +440,8 @@ mod tests {
             // Saved with the level: a real write and read of the .dat file keeps the
             // fields and the players' UUIDs.
             assert!(bar.add_player(game, a));
-            let dir = horizon_os::env::temp_dir().join(format!("boss-save-{}", horizon_os::process::id()));
+            let dir = horizon_os::env::temp_dir()
+                .join(format!("boss-save-{}", horizon_os::process::id()));
             game.world_root = dir.clone();
             game.save_bossbars();
             let root = horizon_client::save::read_dat(&game.bossbar_path()).unwrap();
@@ -557,7 +558,8 @@ mod tests {
     #[ignore = "daily"]
     fn saved_bars_are_found_before_any_tick() {
         with_game(|game| {
-            let dir = horizon_os::env::temp_dir().join(format!("boss-early-{}", horizon_os::process::id()));
+            let dir = horizon_os::env::temp_dir()
+                .join(format!("boss-early-{}", horizon_os::process::id()));
             game.world_root = dir.clone();
             let bar = mod_api::prelude::BossBarsServerHost::create_boss_bar(
                 game,

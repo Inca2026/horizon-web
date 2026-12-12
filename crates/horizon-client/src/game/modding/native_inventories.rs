@@ -665,8 +665,8 @@ fn survives_the_wire(packet: &C) -> bool {
 mod tests {
     use super::{super::native_guest_turn_tests::with_guests, *};
     use horizon_client::save::write_dat;
-    use std::sync::Arc;
     use horizon_os::fs;
+    use std::sync::Arc;
 
     fn stack(item: &str, count: u32) -> ItemStack {
         ItemStack {
@@ -1182,7 +1182,8 @@ mod tests {
 
     #[test]
     fn a_saved_player_file_round_trips_its_inventory_and_keeps_the_rest() {
-        let dir = horizon_os::env::temp_dir().join(format!("native-inv-{}", horizon_os::process::id()));
+        let dir =
+            horizon_os::env::temp_dir().join(format!("native-inv-{}", horizon_os::process::id()));
         let _ = horizon_os::fs::remove_dir_all(&dir);
         let uuid = 0x1234_u128;
         let file = playerdata::path(&dir, uuid);

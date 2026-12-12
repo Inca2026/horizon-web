@@ -693,29 +693,31 @@ pub(super) fn stage_pack(
     let mod_image = super::resource_tables::mod_image_slot();
     // The sound events, the GUI sprites' metadata and the language are read here too, not in
     // the frame that applies the reload (about 20 ms of it).
-    let (render, atlas, panorama, (sounds, ui_metadata, language)) = horizon_os::thread::scope(|s| {
-        let atlas = super::resource_load::named_scope(s, "pack-assets", || {
-            HudAtlas::build_over_with_image(&source, &source, mod_image).map_err(|e| e.to_string())
-        });
-        let panorama = super::resource_load::named_scope(s, "pack-assets", || {
-            horizon_client::gfx::panorama::Faces::load(&source, &source)
-        });
-        let small = super::resource_load::named_scope(s, "pack-assets", || {
+    let (render, atlas, panorama, (sounds, ui_metadata, language)) =
+        horizon_os::thread::scope(|s| {
+            let atlas = super::resource_load::named_scope(s, "pack-assets", || {
+                HudAtlas::build_over_with_image(&source, &source, mod_image)
+                    .map_err(|e| e.to_string())
+            });
+            let panorama = super::resource_load::named_scope(s, "pack-assets", || {
+                horizon_client::gfx::panorama::Faces::load(&source, &source)
+            });
+            let small = super::resource_load::named_scope(s, "pack-assets", || {
+                (
+                    horizon_client::sound_events::SoundRegistry::load(&source),
+                    horizon_client::ui::read_metadata(&source),
+                    lang::Language::load(&[&source], &lang::code()),
+                )
+            });
             (
-                horizon_client::sound_events::SoundRegistry::load(&source),
-                horizon_client::ui::read_metadata(&source),
-                lang::Language::load(&[&source], &lang::code()),
+                assets.reload(&resource_root),
+                atlas.join(),
+                panorama.join(),
+                small
+                    .join()
+                    .unwrap_or_else(|p| std::panic::resume_unwind(p)),
             )
         });
-        (
-            assets.reload(&resource_root),
-            atlas.join(),
-            panorama.join(),
-            small
-                .join()
-                .unwrap_or_else(|p| std::panic::resume_unwind(p)),
-        )
-    });
     let render = Arc::new(render?);
     let mut atlas = atlas.unwrap_or_else(|p| std::panic::resume_unwind(p))?;
     atlas.font.uniform = force_unicode;
@@ -963,7 +965,10 @@ mod tests {
                 event.models.push(model);
             }
         }
-        let dir = horizon_os::env::temp_dir().join(format!("horizon-fluid-reload-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir().join(format!(
+            "horizon-fluid-reload-{}",
+            horizon_os::process::id()
+        ));
         let fluids = dir.join("data/reload_boundary/horizon/fluid");
         horizon_os::fs::create_dir_all(&fluids).unwrap();
         horizon_os::fs::write(dir.join("horizon-mod.toml"),
@@ -1042,8 +1047,10 @@ mod tests {
             vanilla.join("facts.json").is_file(),
             "prepared vanilla data required"
         );
-        let dir =
-            horizon_os::env::temp_dir().join(format!("horizon-pack-mod-order-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir().join(format!(
+            "horizon-pack-mod-order-{}",
+            horizon_os::process::id()
+        ));
         let _ = fs::remove_dir_all(&dir);
         let mod_dir = dir.join("mod");
         let pack_dir = dir.join("packs/override");
@@ -1082,7 +1089,10 @@ mod tests {
             dev: vec![mod_dir],
             ..Default::default()
         };
-        sources.select(&horizon_os::env::current_dir().unwrap(), &Default::default());
+        sources.select(
+            &horizon_os::env::current_dir().unwrap(),
+            &Default::default(),
+        );
         let without_pack = startup_root(&vanilla, &[], &[], &sources).unwrap();
         assert_eq!(without_pack.source().read(asset).unwrap(), b"mod");
         let pack = packs::folder(&dir.join("packs"), packs::RESOURCE_FORMAT);

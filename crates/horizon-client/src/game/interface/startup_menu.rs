@@ -1716,7 +1716,8 @@ mod tests {
 
     #[test]
     fn a_server_joined_at_start_is_kept_in_the_server_list() {
-        let root = horizon_os::env::temp_dir().join(format!("horizon-quick-play-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir()
+            .join(format!("horizon-quick-play-{}", horizon_os::process::id()));
         let saves = root.join("saves");
         horizon_os::fs::create_dir_all(&saves).unwrap();
         let entry = quick_play_server(&saves, "play.example.org:25570", "Player".into());
@@ -1792,8 +1793,10 @@ mod tests {
         let mods: mod_api::Mods = vec![mod_api::ModEntry::new("example", Box::new(Mod))].into();
         mod_platform::testing::with_mods(mods, || {
             super::super::native_entity_refs::tests::with_client_game(|game| {
-                let saves = horizon_os::env::temp_dir()
-                    .join(format!("horizon-startup-rules-{}", horizon_os::process::id()));
+                let saves = horizon_os::env::temp_dir().join(format!(
+                    "horizon-startup-rules-{}",
+                    horizon_os::process::id()
+                ));
                 let _ = horizon_os::fs::remove_dir_all(&saves);
                 let mut title = game.new_title(saves);
                 title.enter_singleplayer();

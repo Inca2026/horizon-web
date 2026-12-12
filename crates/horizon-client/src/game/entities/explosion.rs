@@ -2300,8 +2300,9 @@ impl Game<'_> {
             #[serde(default)]
             sibling: bool,
         }
-        let cases: Vec<Case> =
-            serde_json::from_str(&horizon_os::fs::read_to_string(directory.join("inputs.json"))?)?;
+        let cases: Vec<Case> = serde_json::from_str(&horizon_os::fs::read_to_string(
+            directory.join("inputs.json"),
+        )?)?;
         let mut output = Vec::new();
         for case in cases {
             self.dropped.clear();

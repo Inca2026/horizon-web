@@ -9,6 +9,7 @@ use super::{
 };
 use horizon_client::join_seq::JoinSeq;
 use horizon_core::{geometry::Vec3, random::LegacyRandom};
+use horizon_os::time::Instant;
 use std::{
     hash::{DefaultHasher, Hash, Hasher},
     io::Write,
@@ -17,7 +18,6 @@ use std::{
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
 };
-use horizon_os::time::Instant;
 
 struct Sink {
     out: std::io::BufWriter<horizon_os::fs::File>,
@@ -42,7 +42,8 @@ fn sink() -> Option<&'static Mutex<Sink>> {
 }
 
 fn dump_sink() -> Option<&'static Mutex<std::io::BufWriter<horizon_os::fs::File>>> {
-    static SINK: OnceLock<Option<Mutex<std::io::BufWriter<horizon_os::fs::File>>>> = OnceLock::new();
+    static SINK: OnceLock<Option<Mutex<std::io::BufWriter<horizon_os::fs::File>>>> =
+        OnceLock::new();
     SINK.get_or_init(|| {
         let path = std::env::var_os("HORIZON_STATE_DUMP")?;
         match horizon_os::fs::File::create(&path) {

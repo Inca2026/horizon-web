@@ -226,7 +226,8 @@ impl Game<'_> {
         // Delay is dropped and one unblocked during it shows. Disguised
         // chat (`sender` 0, never an error line) has neither check in
         // vanilla; an error line keeps them even for a nil sender.
-        if (sender != 0 || error) && (self.social_hides(sender) || self.friend_only_restricted(sender))
+        if (sender != 0 || error)
+            && (self.social_hides(sender) || self.friend_only_restricted(sender))
         {
             return false;
         }

@@ -98,13 +98,6 @@ pub(super) fn named_scope<'scope, T: Send + 'scope>(
     let inherited = mod_api::testing::inherit_mods(move |_: &()| f());
     #[cfg(test)]
     let f = move || inherited(&());
-    // The page runs scoped threads one after another, unnamed.
-    #[cfg(target_arch = "wasm32")]
-    {
-        let _ = name;
-        scope.spawn(f)
-    }
-    #[cfg(not(target_arch = "wasm32"))]
     horizon_guest_stack::builder()
         // Linux keeps 15 bytes of a thread name: a short prefix keeps them apart
         // ("horizon-load-core" and "horizon-load-collision" would both read
@@ -362,8 +355,7 @@ pub(super) fn gameplay_tables(
             // Stamps of the sources before they are read, so the background
             // snapshot store can skip its write if they change under the
             // load (metadata only; the hash stays on the store's thread).
-            let stamps_before =
-                horizon_world::level::data::snapshots::source_stamps(root).ok();
+            let stamps_before = horizon_world::level::data::snapshots::source_stamps(root).ok();
             // Read whole, then parsed from the buffer: `serde_json::from_reader`
             // pulls through a `BufReader` and is measurably slower on a file this
             // size than one read plus `from_slice`, which is how `BlockFacts` next
@@ -990,8 +982,9 @@ pub(super) fn prepare_caches(
     vanilla_root: PathBuf,
     started: Instant,
 ) -> Result<()> {
-    let selected_root = packs::startup_root(&vanilla_root, &settings.resource_packs, &[], &options.mods)
-        .or_else(|_| mods::content_root(&vanilla_root, &options.mods))?;
+    let selected_root =
+        packs::startup_root(&vanilla_root, &settings.resource_packs, &[], &options.mods)
+            .or_else(|_| mods::content_root(&vanilla_root, &options.mods))?;
     let loaded = load_resources(
         selected_root,
         pack_finders::data_packs(&options.mods),

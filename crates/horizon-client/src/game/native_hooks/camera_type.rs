@@ -1,4 +1,7 @@
-#![allow(dead_code, reason = "a fork hook point: native mods' mixins call it, nothing in the game does")]
+#![allow(
+    dead_code,
+    reason = "a fork hook point: native mods' mixins call it, nothing in the game does"
+)]
 use super::*;
 
 /// The hook points. Each does nothing in Horizon.

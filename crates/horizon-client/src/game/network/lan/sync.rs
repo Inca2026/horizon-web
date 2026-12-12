@@ -439,7 +439,8 @@ mod initial_source_tests {
         horizon_os::fs::write(root.path().join("items.json"), "{}").unwrap();
         horizon_os::fs::create_dir_all(root.path().join("data/minecraft")).unwrap();
         // A file where the recipe directory belongs is an owning-load error.
-        horizon_os::fs::write(root.path().join("data/minecraft/recipe"), "not a directory").unwrap();
+        horizon_os::fs::write(root.path().join("data/minecraft/recipe"), "not a directory")
+            .unwrap();
         let inputs = Arc::new(LoadInputs::new(Default::default(), Default::default()));
         let context = LoadContext::new(DataLoadOrigin::ClientPreload, inputs, [] as [&str; 0]);
         let data = ItemData::load(root.path(), context).unwrap();

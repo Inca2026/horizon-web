@@ -4,18 +4,18 @@ use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt};
 use cap_std::fs::{Dir, Metadata, OpenOptions, ReadDir};
 #[cfg(target_arch = "wasm32")]
 use horizon_client::web_cap::{cap_fs_ext, cap_std};
+#[cfg(test)]
+use horizon_os::fs;
+use horizon_os::time::UNIX_EPOCH;
 use mod_api::{
     CONFIG_FILE_MAX, CONFIG_LIST_MAX, ConfigEntry, ConfigEntryKind, ConfigFileError, ConfigFiles,
     ConfigPath, ConfigStat, DATA_FILE_MAX,
 };
 use std::collections::BTreeMap;
-#[cfg(test)]
-use horizon_os::fs;
 use std::io::{ErrorKind, Read, Write};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
-use horizon_os::time::UNIX_EPOCH;
 
 struct GameConfigFiles {
     bulk: bool,

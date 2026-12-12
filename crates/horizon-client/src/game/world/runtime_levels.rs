@@ -560,7 +560,10 @@ pub(super) fn ignore_missing(result: std::io::Result<()>) -> std::io::Result<()>
 /// Remove the folders above `path` that are empty, up to but not including `stop`.
 fn prune_empty_parents(path: &Path, stop: &Path) {
     for parent in path.ancestors().skip(1) {
-        if parent == stop || !parent.starts_with(stop) || horizon_os::fs::remove_dir(parent).is_err() {
+        if parent == stop
+            || !parent.starts_with(stop)
+            || horizon_os::fs::remove_dir(parent).is_err()
+        {
             break;
         }
     }

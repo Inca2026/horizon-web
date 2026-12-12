@@ -32,13 +32,10 @@ use horizon_client::{
     save::SaveDir, streaming::Streaming, tick_chunk_membership::TickChunkMembership,
     ticket_levels::ChunkTickets, vanillagen::VanillaTerrain, world::World,
 };
+use horizon_os::time::{Duration, Instant};
 use horizon_world::level::{LevelEvent, Ticks};
 use mod_api::DimensionKey;
-use std::{
-    collections::HashMap,
-    sync::Arc,
-};
-use horizon_os::time::{Duration, Instant};
+use std::{collections::HashMap, sync::Arc};
 
 /// A borrowed counting view: no resident-table scans and no allocation for gauges.
 pub(super) struct EntityCountView<'a> {

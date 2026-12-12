@@ -3,11 +3,9 @@
 use super::{EventLoopCtl, Game, Result};
 use crate::game::integrated::{ExportLockstep, Integrated};
 use horizon_client::net::EXPORT_FENCE;
-use horizon_protocol::packets::play::Serverbound;
-use std::{
-    sync::atomic::{AtomicU64, Ordering},
-};
 use horizon_os::time::{Duration, Instant};
+use horizon_protocol::packets::play::Serverbound;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 const TICK_TIMEOUT: Duration = Duration::from_secs(5);
 

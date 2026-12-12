@@ -14,14 +14,12 @@ mod tests {
         native_hooks::particle_count_tests::frame_scene,
     };
     use horizon_client::{gfx::ScreenshotRequest, graphics::HdrMode};
-    use mod_api::{ClientHost, Flow, Hooks, ModEntry, RenderFrameEvent, ScreenRenderPostEvent};
-    use std::{
-        sync::{
-            Arc,
-            atomic::{AtomicBool, Ordering},
-        },
-    };
     use horizon_os::time::{Duration, Instant};
+    use mod_api::{ClientHost, Flow, Hooks, ModEntry, RenderFrameEvent, ScreenRenderPostEvent};
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    };
 
     struct FullMap(Arc<AtomicBool>);
     const MOD_ID: &str = "fullmap";

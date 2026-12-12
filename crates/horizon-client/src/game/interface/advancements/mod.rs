@@ -1473,8 +1473,7 @@ impl Game<'_> {
                     // restrict it to the rewarded player.
                     let target = self.acting_player_uuid();
                     if let Some(id) = self.drop_stack_from_eyes(rest, false)
-                        && let Some(item) =
-                            self.dropped.iter_mut().rev().find(|d| d.id == id)
+                        && let Some(item) = self.dropped.iter_mut().rev().find(|d| d.id == id)
                     {
                         item.pickup_delay = 0;
                         item.target = Some(target);
@@ -3069,7 +3068,8 @@ mod tests {
     #[ignore = "daily"]
     fn helmet_wear_reports_the_old_stack_and_the_unclamped_damage() {
         const ID: &str = "testmod:wear";
-        let scratch = horizon_os::env::temp_dir().join(format!("helmet-wear-{}", horizon_os::process::id()));
+        let scratch =
+            horizon_os::env::temp_dir().join(format!("helmet-wear-{}", horizon_os::process::id()));
         let dir = scratch.join("data/testmod/advancement");
         horizon_os::fs::create_dir_all(&dir).unwrap();
         // An iron helmet has 165 points. At 164, a hit of 8 takes 2: damage 166, one past the
@@ -3116,8 +3116,7 @@ mod tests {
     fn reward_loot_remainder_drops_targeted_at_the_eyes_with_view_motion() {
         super::super::native_entity_refs::tests::with_game(|game| {
             let at = Vec3::new(8.5, 64.0, 8.5);
-            game.player =
-                Some(horizon_client::motion::PlayerMotion::new(game.motion, at).unwrap());
+            game.player = Some(horizon_client::motion::PlayerMotion::new(game.motion, at).unwrap());
             game.yaw = 90.0;
             game.pitch = 0.0;
             for slot in &mut game.inventory {
@@ -3127,12 +3126,8 @@ mod tests {
             let uuid = game.acting_player_uuid();
             let eye = game.eye_position().unwrap();
             let mut random = game.player.as_ref().unwrap().random.clone();
-            let velocity = horizon_client::entities::drop_motion(
-                &mut random,
-                game.yaw,
-                game.pitch,
-                false,
-            );
+            let velocity =
+                horizon_client::entities::drop_motion(&mut random, game.yaw, game.pitch, false);
             let before = game.dropped.len();
             let advancement = adv::Advancement {
                 id: "test:reward_loot".to_owned(),
@@ -3766,8 +3761,10 @@ mod structure_tag_tests {
         assert!(!View(&game).in_tag("worldgen/structure", "mypack:village", "minecraft:igloo"));
 
         // A pack's own tag (nesting the game's) and an addition to the game's.
-        let dir =
-            horizon_os::env::temp_dir().join(format!("horizon-structure-tags-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir().join(format!(
+            "horizon-structure-tags-{}",
+            horizon_os::process::id()
+        ));
         let _ = horizon_os::fs::remove_dir_all(&dir);
         let pack = dir.join("datapacks").join("mypack");
         let tags = pack.join("data/mypack/tags/worldgen/structure");
@@ -3860,7 +3857,8 @@ mod random_chance_command_tests {
         game.build_registries();
         game.set_allow_commands(true);
 
-        let dir = horizon_os::env::temp_dir().join(format!("horizon-h122-unit-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir()
+            .join(format!("horizon-h122-unit-{}", horizon_os::process::id()));
         assert!(!dir.exists());
         let pack = dir.join("datapacks/chance");
         let folder = pack.join("data/h122/predicate");
@@ -4106,7 +4104,9 @@ mod movement_predicate_tests {
         assert!(game.run_command("forceload add 0 0"));
         assert!(game.run_command("fill 0 199 0 15 199 15 stone"));
         assert!(game.world.loaded(4, 4));
-        let root = horizon_os::env::current_dir().unwrap().join("movement-world");
+        let root = horizon_os::env::current_dir()
+            .unwrap()
+            .join("movement-world");
         let pack = root.join("datapacks/movement");
         let folder = pack.join("data/motion/predicate");
         horizon_os::fs::create_dir_all(&folder).unwrap();

@@ -589,13 +589,7 @@ impl Session {
             publish_disconnect(&send, why, from_server);
         };
         // Payload handlers of wasm mods run on this thread (the client's network root).
-        #[cfg(not(target_arch = "wasm32"))]
         let thread = horizon_guest_stack::spawn("horizon-net".into(), network);
-        // The browser's threads are workers (horizon_os), with no guest stack to ask for.
-        #[cfg(target_arch = "wasm32")]
-        let thread = horizon_os::thread::Builder::new()
-            .name("horizon-net".into())
-            .spawn(network);
         let thread = thread
             .inspect_err(|error| {
                 // No reader runs to report the end: say it here, or the session waits forever.

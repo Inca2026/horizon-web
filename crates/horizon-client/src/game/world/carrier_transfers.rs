@@ -18,11 +18,11 @@
 //! (`refuse_locked_container`). With no operation in flight the check is
 //! one load of an empty set.
 
-use horizon_os::fs::PathExt;
 use crate::carrier_store::{MAX_CARRIERS, Store};
 use crate::game::Game;
 use crate::save::block_entity_encode;
 use horizon_core::position::BlockPos;
+use horizon_os::fs::PathExt;
 use horizon_world::carrier::codec;
 use horizon_world::carrier::contact::RigidTransform;
 use horizon_world::carrier::model::{Carrier, Cell, Invalid, LocalPos, MAX_CELLS};
@@ -1046,8 +1046,10 @@ mod tests {
     #[test]
     #[ignore = "daily"]
     fn assembling_moves_a_chest_to_one_owner_and_commits() {
-        let root =
-            horizon_os::env::temp_dir().join(format!("horizon-carrier-transfer-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir().join(format!(
+            "horizon-carrier-transfer-{}",
+            horizon_os::process::id()
+        ));
         let _ = horizon_os::fs::remove_dir_all(&root);
         horizon_os::fs::create_dir_all(root.join("data")).unwrap();
         crate::save::write_dat(
@@ -1298,7 +1300,10 @@ mod tests {
             // Bounded: no operation files, no carrier files beyond the
             // journal's two slots.
             let mut files = 0;
-            for entry in horizon_os::fs::read_dir(root.join("data")).unwrap().flatten() {
+            for entry in horizon_os::fs::read_dir(root.join("data"))
+                .unwrap()
+                .flatten()
+            {
                 let name = entry.file_name().to_string_lossy().into_owned();
                 if name.starts_with("horizon_carrier") {
                     files += 1;
@@ -1490,8 +1495,10 @@ mod tests {
         // The public constructors carry the default; a store built with
         // it enforces the same bound at encode, visible by refusing an
         // index past it.
-        let root =
-            horizon_os::env::temp_dir().join(format!("horizon-capacity-default-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir().join(format!(
+            "horizon-capacity-default-{}",
+            horizon_os::process::id()
+        ));
         let _ = horizon_os::fs::remove_dir_all(&root);
         horizon_os::fs::create_dir_all(root.join("data")).unwrap();
         let mut journal = crate::carrier_store::Journal::default();
@@ -1586,9 +1593,10 @@ mod tests {
             }
             // Forward order.
             game.carrier_assemble(31, &sparse).unwrap();
-            let forward =
-                horizon_os::fs::read(root.join(format!("data/horizon_carrier_{:032x}-1.nbt", 31_u128)))
-                    .unwrap();
+            let forward = horizon_os::fs::read(
+                root.join(format!("data/horizon_carrier_{:032x}-1.nbt", 31_u128)),
+            )
+            .unwrap();
             let carrier = codec::decode(&forward).unwrap();
             // Local positions are offsets from the minimum corner (4,64,4):
             // the gaps survive as gaps.
@@ -1608,9 +1616,10 @@ mod tests {
             let mut reversed = sparse.to_vec();
             reversed.reverse();
             game.carrier_assemble(32, &reversed).unwrap();
-            let backward =
-                horizon_os::fs::read(root.join(format!("data/horizon_carrier_{:032x}-2.nbt", 32_u128)))
-                    .unwrap();
+            let backward = horizon_os::fs::read(
+                root.join(format!("data/horizon_carrier_{:032x}-2.nbt", 32_u128)),
+            )
+            .unwrap();
             let forward_carrier = codec::decode(&forward).unwrap();
             let backward_carrier = codec::decode(&backward).unwrap();
             assert_eq!(forward_carrier.transform(), backward_carrier.transform());
@@ -1769,9 +1778,10 @@ mod tests {
 
             // The cargo lives in the published carrier: both cells, the
             // chest states, and the entities' items.
-            let bytes =
-                horizon_os::fs::read(root.join(format!("data/horizon_carrier_{:032x}-1.nbt", 21_u128)))
-                    .unwrap();
+            let bytes = horizon_os::fs::read(
+                root.join(format!("data/horizon_carrier_{:032x}-1.nbt", 21_u128)),
+            )
+            .unwrap();
             let carrier = codec::decode(&bytes).unwrap();
             assert_eq!(carrier.cells().len(), 2, "the whole cargo is carried");
             let names: Vec<&str> = carrier.cells().iter().map(|c| c.name()).collect();
@@ -1797,8 +1807,10 @@ mod tests {
     #[test]
     #[ignore = "daily"]
     fn a_flush_failure_after_prepared_recovers_on_reopen() {
-        let root =
-            horizon_os::env::temp_dir().join(format!("horizon-carrier-flush-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir().join(format!(
+            "horizon-carrier-flush-{}",
+            horizon_os::process::id()
+        ));
         let _ = horizon_os::fs::remove_dir_all(&root);
         horizon_os::fs::create_dir_all(root.join("data")).unwrap();
         write_level_dat(&root);
@@ -1984,9 +1996,10 @@ mod tests {
             game.carrier_assemble(9, &[BlockPos::new(4, 64, 4)])
                 .unwrap();
             assert_eq!(game.world.block(4, 64, 4), air);
-            let carrier_bytes =
-                horizon_os::fs::read(root.join(format!("data/horizon_carrier_{:032x}-1.nbt", 9_u128)))
-                    .unwrap();
+            let carrier_bytes = horizon_os::fs::read(
+                root.join(format!("data/horizon_carrier_{:032x}-1.nbt", 9_u128)),
+            )
+            .unwrap();
             assert_eq!(codec::decode(&carrier_bytes).unwrap().cells().len(), 1);
 
             game.carrier_disassemble(9, 1, [4, 64, 4], [1.0, 0.0, 0.0, 0.0])
@@ -2460,8 +2473,10 @@ mod tests {
     }
 
     fn transfer_root(name: &str) -> std::path::PathBuf {
-        let root =
-            horizon_os::env::temp_dir().join(format!("horizon-carrier-{name}-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir().join(format!(
+            "horizon-carrier-{name}-{}",
+            horizon_os::process::id()
+        ));
         let _ = horizon_os::fs::remove_dir_all(&root);
         horizon_os::fs::create_dir_all(root.join("data")).unwrap();
         write_level_dat(&root);
@@ -2501,8 +2516,10 @@ mod tests {
     #[test]
     #[ignore = "daily"]
     fn a_world_without_transfers_writes_no_store_files() {
-        let root =
-            horizon_os::env::temp_dir().join(format!("horizon-carrier-quiet-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir().join(format!(
+            "horizon-carrier-quiet-{}",
+            horizon_os::process::id()
+        ));
         let _ = horizon_os::fs::remove_dir_all(&root);
         horizon_os::fs::create_dir_all(root.join("data")).unwrap();
         with_game(|game| {

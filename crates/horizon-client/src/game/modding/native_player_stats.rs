@@ -299,8 +299,10 @@ mod tests {
     #[ignore = "daily"]
     fn offline_statistics_are_read_from_the_stats_file() {
         with_game(|game| {
-            let dir =
-                horizon_os::env::temp_dir().join(format!("horizon-offline-stats-{}", horizon_os::process::id()));
+            let dir = horizon_os::env::temp_dir().join(format!(
+                "horizon-offline-stats-{}",
+                horizon_os::process::id()
+            ));
             let _ = horizon_os::fs::remove_dir_all(&dir);
             game.world_root = dir.clone();
             let path = super::super::stats::player_json(&dir, "stats", [0, 0, 0, 7]);

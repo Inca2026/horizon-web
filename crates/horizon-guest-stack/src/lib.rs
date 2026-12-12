@@ -11,8 +11,17 @@ use horizon_os::thread::{Builder, JoinHandle};
 use std::thread::{Builder, JoinHandle};
 
 /// Spawn guarantees the reservation even on platforms without a stack-size query.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn builder() -> Builder {
     Builder::new().stack_size(GUEST_STACK_BYTES + HOST_HEADROOM)
+}
+
+/// The browser runs no guests, and each worker's stack is taken from the one wasm memory every
+/// thread shares (4 GiB at most): a guest-sized stack per worker would use it up when a world
+/// opens. Its workers keep horizon_os's default.
+#[cfg(target_arch = "wasm32")]
+pub fn builder() -> Builder {
+    Builder::new()
 }
 
 /// Starts a thread that may enter a guest: guest-sized and named `name`, and in debug builds it

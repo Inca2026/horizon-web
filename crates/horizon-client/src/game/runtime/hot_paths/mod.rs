@@ -12,12 +12,12 @@
 //! compared with vanilla here: the checksum only shows that two runs did the same work.
 use super::Game;
 use horizon_client::Result;
+use horizon_os::time::Instant;
 use std::{
     ffi::CString,
     hash::{DefaultHasher, Hash, Hasher},
     io::Write as _,
 };
-use horizon_os::time::Instant;
 
 mod chunks;
 mod commands;

@@ -115,7 +115,8 @@ impl Game<'_> {
                         .guest(conn)
                         .map_or(String::new(), |g| g.name.clone());
                     let log = &mut host.play.entry(conn).or_default().quiet_log;
-                    if let Some(line) = log.finish(horizon_os::time::Instant::now(), &name, &batch) {
+                    if let Some(line) = log.finish(horizon_os::time::Instant::now(), &name, &batch)
+                    {
                         super::dedicated::log("INFO", &line);
                     }
                 }
@@ -193,7 +194,12 @@ impl QuietLog {
 
     /// Adds a finished batch; the line to log when the last one is a second old, else None
     /// (the batch is counted in the next line).
-    fn finish(&mut self, now: horizon_os::time::Instant, name: &str, b: &QuietBatch) -> Option<String> {
+    fn finish(
+        &mut self,
+        now: horizon_os::time::Instant,
+        name: &str,
+        b: &QuietBatch,
+    ) -> Option<String> {
         let f = &mut self.folded;
         if self.batches == 0 {
             f.mod_id.clone_from(&b.mod_id);

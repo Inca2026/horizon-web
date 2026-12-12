@@ -250,7 +250,8 @@ mod tests {
     /// declare them. Only the loaded package's own declaration grants.
     #[test]
     fn a_stale_manifest_with_the_callers_id_grants_nothing() {
-        let root = horizon_os::env::temp_dir().join(format!("horizon-grant-stale-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir()
+            .join(format!("horizon-grant-stale-{}", horizon_os::process::id()));
         let _ = horizon_os::fs::remove_dir_all(&root);
         let mods = root.join(mod_list::DIR);
         horizon_os::fs::create_dir_all(&mods).unwrap();
@@ -465,7 +466,12 @@ level_reset = true
         assert_eq!(answer, NativeWorldResult::InvalidRequest);
         assert_eq!(pending, None);
         assert_eq!(saves.entries(), ["empty", "w"]);
-        assert_eq!(horizon_os::fs::read_dir(saves.0.join("empty")).unwrap().count(), 0);
+        assert_eq!(
+            horizon_os::fs::read_dir(saves.0.join("empty"))
+                .unwrap()
+                .count(),
+            0
+        );
     }
 
     #[test]

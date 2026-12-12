@@ -3,10 +3,7 @@
 //! and installs it at a frame's end; close and seek leave a world or apply the recording's
 //! packets, so they too run at the end of the frame, outside every hook, as `disconnect` does.
 //! Pause, resume and speed only set the clock and apply at once.
-use horizon_os::fs::PathExt;
 use super::{ClientQuit, Game, PendingWorldEntry};
-#[cfg(target_arch = "wasm32")]
-use horizon_client::web_cap::{cap_fs_ext, cap_std};
 use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt};
 use cap_std::fs::{Dir, OpenOptions};
 use horizon_client::file_id::{FileIdentity, reparse_point, valid_id};
@@ -14,18 +11,21 @@ use horizon_client::studio::{
     ReplayDriver,
     mcpr::{Marker, REPLAY_STUDIO_OWNER},
 };
+#[cfg(target_arch = "wasm32")]
+use horizon_client::web_cap::{cap_fs_ext, cap_std};
+use horizon_os::fs::File;
+use horizon_os::fs::PathExt;
+use horizon_os::thread::JoinHandle;
 use mod_api::content::crash::current_native_mod;
 use mod_api::{
     REPLAY_EDIT_MAX_BYTES, REPLAY_MAX_SPEED, REPLAY_MIN_SPEED, ReplayEditError, ReplayError,
     ReplayMarker, ReplayState,
 };
-use horizon_os::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
-use horizon_os::thread::JoinHandle;
 
 /// A fresh request id for `replay_open`: never zero, never given twice while the game runs; none
 /// once every `u32` has been given (then `replay_open` is `Unavailable`).

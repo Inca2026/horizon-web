@@ -243,7 +243,10 @@ fn synthesizes_the_frame(
     scripted: bool,
     drew: bool,
 ) -> bool {
-    offscreen || (!paced_by_split && !scripted && !drew)
+    // The page draws only on its animation frames (`web_wait`), which keep it in step with the
+    // display: the idle loop turns every few milliseconds between them, and a frame it drew
+    // itself would land off the display's beat.
+    offscreen || (!cfg!(target_arch = "wasm32") && !paced_by_split && !scripted && !drew)
 }
 
 impl Game<'_> {

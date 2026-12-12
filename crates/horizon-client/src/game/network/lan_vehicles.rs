@@ -1235,9 +1235,10 @@ mod controller_tests {
         .unwrap();
         let mut options = Options::parse(std::iter::empty()).unwrap().unwrap();
         options.resources = root.clone();
-        options.game_dir = Some(
-            horizon_os::env::temp_dir().join(format!("horizon-second-seat-unit-{}", horizon_os::process::id())),
-        );
+        options.game_dir = Some(horizon_os::env::temp_dir().join(format!(
+            "horizon-second-seat-unit-{}",
+            horizon_os::process::id()
+        )));
         options.execution_role = crate::game::execution_role::ExecutionRole::IntegratedServer;
         let mut game = Game::new(
             &loaded.resources,
@@ -1331,9 +1332,10 @@ mod controller_tests {
         .unwrap();
         let mut options = Options::parse(std::iter::empty()).unwrap().unwrap();
         options.resources = root.clone();
-        options.game_dir = Some(
-            horizon_os::env::temp_dir().join(format!("horizon-boat-driver-unit-{}", horizon_os::process::id())),
-        );
+        options.game_dir = Some(horizon_os::env::temp_dir().join(format!(
+            "horizon-boat-driver-unit-{}",
+            horizon_os::process::id()
+        )));
         options.execution_role = crate::game::execution_role::ExecutionRole::IntegratedServer;
         let mut game = Game::new(
             &loaded.resources,
@@ -1525,9 +1527,10 @@ mod controller_tests {
         .unwrap();
         let mut options = Options::parse(std::iter::empty()).unwrap().unwrap();
         options.resources = root.clone();
-        options.game_dir = Some(
-            horizon_os::env::temp_dir().join(format!("horizon-horse-fall-unit-{}", horizon_os::process::id())),
-        );
+        options.game_dir = Some(horizon_os::env::temp_dir().join(format!(
+            "horizon-horse-fall-unit-{}",
+            horizon_os::process::id()
+        )));
         options.execution_role = crate::game::execution_role::ExecutionRole::IntegratedServer;
         let mut game = Game::new(
             &loaded.resources,
@@ -1732,9 +1735,10 @@ mod controller_tests {
         .unwrap();
         let mut options = Options::parse(std::iter::empty()).unwrap().unwrap();
         options.resources = root.clone();
-        options.game_dir = Some(
-            horizon_os::env::temp_dir().join(format!("horizon-horse-steps-unit-{}", horizon_os::process::id())),
-        );
+        options.game_dir = Some(horizon_os::env::temp_dir().join(format!(
+            "horizon-horse-steps-unit-{}",
+            horizon_os::process::id()
+        )));
         options.execution_role = crate::game::execution_role::ExecutionRole::IntegratedServer;
         let mut game = Game::new(
             &loaded.resources,
@@ -1859,9 +1863,10 @@ mod controller_tests {
         .unwrap();
         let mut options = Options::parse(std::iter::empty()).unwrap().unwrap();
         options.resources = root.clone();
-        options.game_dir = Some(
-            horizon_os::env::temp_dir().join(format!("horizon-horse-move-unit-{}", horizon_os::process::id())),
-        );
+        options.game_dir = Some(horizon_os::env::temp_dir().join(format!(
+            "horizon-horse-move-unit-{}",
+            horizon_os::process::id()
+        )));
         options.execution_role = crate::game::execution_role::ExecutionRole::IntegratedServer;
         let mut game = Game::new(
             &loaded.resources,
@@ -2035,9 +2040,10 @@ mod controller_tests {
         .unwrap();
         let mut options = Options::parse(std::iter::empty()).unwrap().unwrap();
         options.resources = root.clone();
-        options.game_dir = Some(
-            horizon_os::env::temp_dir().join(format!("horizon-rider-move-unit-{}", horizon_os::process::id())),
-        );
+        options.game_dir = Some(horizon_os::env::temp_dir().join(format!(
+            "horizon-rider-move-unit-{}",
+            horizon_os::process::id()
+        )));
         options.execution_role = crate::game::execution_role::ExecutionRole::IntegratedServer;
         let mut game = Game::new(
             &loaded.resources,
@@ -2180,8 +2186,10 @@ mod controller_tests {
         .unwrap();
         let mut options = Options::parse(std::iter::empty()).unwrap().unwrap();
         options.resources = root.clone();
-        options.game_dir =
-            Some(horizon_os::env::temp_dir().join(format!("horizon-goggles-unit-{}", horizon_os::process::id())));
+        options.game_dir = Some(horizon_os::env::temp_dir().join(format!(
+            "horizon-goggles-unit-{}",
+            horizon_os::process::id()
+        )));
         options.execution_role = crate::game::execution_role::ExecutionRole::IntegratedServer;
         let mut game = Game::new(
             &loaded.resources,

@@ -1,4 +1,7 @@
-#![allow(dead_code, reason = "fork hook helpers: native mods' mixins call them, nothing in the game does")]
+#![allow(
+    dead_code,
+    reason = "fork hook helpers: native mods' mixins call them, nothing in the game does"
+)]
 //! The game's side of the overlay hooks (`native_screen_claim`,
 //! `native_overlay`, `native_overlay_input`) and the helpers that let a
 //! mod's own menus drive the game's (`native_open`, `native_connect`): what

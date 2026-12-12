@@ -3322,7 +3322,8 @@ mod tests {
             menu::Env,
             stations::{StationRecipes, Stonecutting},
         };
-        let root = horizon_os::env::temp_dir().join(format!("horizon-relist-{}", horizon_os::process::id()));
+        let root = horizon_os::env::temp_dir()
+            .join(format!("horizon-relist-{}", horizon_os::process::id()));
         horizon_os::fs::create_dir_all(root.join("data/minecraft/recipe")).unwrap();
         let none = &horizon_world::loot::PackOverlay::NONE;
         let items = horizon_client::items::Items::for_tests(Default::default());

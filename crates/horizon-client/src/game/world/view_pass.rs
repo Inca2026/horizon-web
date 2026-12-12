@@ -112,12 +112,12 @@ impl Game<'_> {
 #[cfg(test)]
 pub(in crate::game) mod tests {
     use super::*;
+    use horizon_os::time::{Duration, Instant};
     use horizon_protocol::{
         buf::Reader,
         packets::play::Clientbound as C,
         viewed_levels::{CHANNEL, Level::Index, Message, REVISION_3},
     };
-    use horizon_os::time::{Duration, Instant};
 
     /// A server game on a scratch world, as `levels.rs`'s tests open one.
     pub(in crate::game) fn open_game<'a>(

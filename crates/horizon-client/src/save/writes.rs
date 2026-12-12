@@ -232,13 +232,7 @@ impl SaveDir {
                 }
             }
         };
-        #[cfg(not(target_arch = "wasm32"))]
         let thread = horizon_guest_stack::spawn("horizon-region-writer".into(), body);
-        // The browser's threads are workers (horizon_os), with no guest stack to ask for.
-        #[cfg(target_arch = "wasm32")]
-        let thread = horizon_os::thread::Builder::new()
-            .name("horizon-region-writer".into())
-            .spawn(body);
         let thread = thread.expect("spawn region writer");
         Writer { send, thread }
     }

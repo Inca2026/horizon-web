@@ -1873,11 +1873,8 @@ impl Game<'_> {
                 let at = self.end_portal_exit(&plan);
                 // EndPortalBlock.getPortalDestination: PLACE_PORTAL_TICKET.
                 self.place_portal_ticket(Self::chunk_of(at));
-                let turn = end_portal_rotation(
-                    plan.end_entry,
-                    [yaw, pitch],
-                    self.level.world_spawn_angle,
-                );
+                let turn =
+                    end_portal_rotation(plan.end_entry, [yaw, pitch], self.level.world_spawn_angle);
                 (at, motion, turn)
             } else {
                 let exit =
@@ -2731,10 +2728,9 @@ mod tests {
         crate::game::native_guest_turn_tests::with_guests(|game| {
             game.build_registries();
             let entry = BlockPos::new(0, 64, 0);
-            game.world.chunks.insert(
-                (0, 0),
-                Arc::new(horizon_client::chunk::Chunk::empty(0, 0)),
-            );
+            game.world
+                .chunks
+                .insert((0, 0), Arc::new(horizon_client::chunk::Chunk::empty(0, 0)));
             let portal = game
                 .pack
                 .assets
@@ -2889,13 +2885,7 @@ mod tests {
         let arrival = Arrival {
             tnt_used_portal: false,
             transferred: None,
-            plan: Plan::end_portal(
-                Dim::End,
-                Dim::End,
-                BlockPos::new(3, 64, -5),
-                0.9,
-                1.4,
-            ),
+            plan: Plan::end_portal(Dim::End, Dim::End, BlockPos::new(3, 64, -5), 0.9, 1.4),
             tag: tag.clone(),
         };
         let back = arrival_from_tag(&arrival_tag(&arrival)).unwrap();

@@ -973,8 +973,13 @@ impl Game<'_> {
         // holds 8192 levels. A deeper call returns `NoReturn` and its body does
         // not run.
         const FUNCTION_CALL_STACK_BYTES: usize = 16 * 1024;
+        #[cfg(not(target_arch = "wasm32"))]
         const MAX_FUNCTION_DEPTH: usize =
             horizon_guest_stack::GUEST_STACK_BYTES / FUNCTION_CALL_STACK_BYTES;
+        // The browser's server stack is smaller (`integrated::SERVER_THREAD_STACK`).
+        #[cfg(target_arch = "wasm32")]
+        const MAX_FUNCTION_DEPTH: usize =
+            crate::game::integrated::WEB_FUNCTION_STACK_BYTES / FUNCTION_CALL_STACK_BYTES;
         if self.exec.functions.len() >= MAX_FUNCTION_DEPTH {
             return Ok(Outcome::NoReturn);
         }
@@ -1914,7 +1919,10 @@ mod tests {
     fn first_world_open_admits_block_function() {
         crate::game::native_entity_refs::tests::with_game(|game| {
             let folder = "first-open-block-function";
-            let world = horizon_os::env::current_dir().unwrap().join("saves").join(folder);
+            let world = horizon_os::env::current_dir()
+                .unwrap()
+                .join("saves")
+                .join(folder);
             let pack = world.join("datapacks/first_open");
             let functions = pack.join("data/first_open/function");
             horizon_os::fs::create_dir_all(&functions).unwrap();
@@ -2032,7 +2040,8 @@ mod tests {
                     ("macro", "$fnmod $(n)"),
                     ("unknown", "nosuchmodcommand"),
                 ] {
-                    horizon_os::fs::write(functions.join(format!("{name}.mcfunction")), line).unwrap();
+                    horizon_os::fs::write(functions.join(format!("{name}.mcfunction")), line)
+                        .unwrap();
                 }
                 let mut request = crate::game::world_loading::WorldRequest::new(
                     folder,
@@ -2102,7 +2111,9 @@ mod tests {
                 (0, 0),
                 std::sync::Arc::new(horizon_client::chunk::Chunk::empty(0, 0)),
             );
-            game.world_root = horizon_os::env::current_dir().unwrap().join("h155-causal-world");
+            game.world_root = horizon_os::env::current_dir()
+                .unwrap()
+                .join("h155-causal-world");
             let pack = game.world_root.join("datapacks/h155_causal");
             let dir = pack.join("data/h155c/function");
             horizon_os::fs::create_dir_all(&dir).unwrap();
@@ -2612,8 +2623,8 @@ mod tests {
         }
 
         crate::game::native_entity_refs::tests::with_game(|game| {
-            let root =
-                horizon_os::env::temp_dir().join(format!("reload-atomicity-{}", horizon_os::process::id()));
+            let root = horizon_os::env::temp_dir()
+                .join(format!("reload-atomicity-{}", horizon_os::process::id()));
             let pack = root.join("datapacks/candidate");
             let tags = pack.join("data/reload_test/tags/block");
             horizon_os::fs::create_dir_all(&tags).unwrap();
@@ -2769,7 +2780,10 @@ mod tests {
         let root = horizon_os::env::current_dir()
             .unwrap()
             .join("target")
-            .join(format!("world-open-datapacks-{}", horizon_os::process::id()));
+            .join(format!(
+                "world-open-datapacks-{}",
+                horizon_os::process::id()
+            ));
         let _ = horizon_os::fs::remove_dir_all(&root);
         let pack = root.join("datapacks/test");
         for path in [
@@ -2919,8 +2933,10 @@ mod tests {
         .unwrap();
         game.build_registries();
         game.set_allow_commands(true);
-        let dir =
-            horizon_os::env::temp_dir().join(format!("horizon-function-admission-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir().join(format!(
+            "horizon-function-admission-{}",
+            horizon_os::process::id()
+        ));
         let _ = horizon_os::fs::remove_dir_all(&dir);
         let pack = dir.join("datapacks/admission");
         let functions = pack.join("data/h144/function");
@@ -3091,7 +3107,8 @@ mod tests {
         .unwrap();
         game.build_registries();
         game.set_allow_commands(true);
-        let dir = horizon_os::env::temp_dir().join(format!("horizon-macro-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir()
+            .join(format!("horizon-macro-{}", horizon_os::process::id()));
         let _ = horizon_os::fs::remove_dir_all(&dir);
         let functions = dir.join("datapacks/macros/data/h166/function");
         horizon_os::fs::create_dir_all(&functions).unwrap();
@@ -3364,7 +3381,8 @@ mod tests {
     /// counts.
     #[test]
     fn contributed_files_join_the_load_below_the_worlds_packs() {
-        let dir = horizon_os::env::temp_dir().join(format!("horizon-contributed-{}", horizon_os::process::id()));
+        let dir = horizon_os::env::temp_dir()
+            .join(format!("horizon-contributed-{}", horizon_os::process::id()));
         let _ = horizon_os::fs::remove_dir_all(&dir);
         let pack = dir.join("datapacks").join("pack");
         horizon_os::fs::create_dir_all(pack.join("data/pkg/tags/item")).unwrap();
@@ -3947,7 +3965,8 @@ mod required_tag_tests {
             horizon_os::fs::create_dir_all(&folder).unwrap();
             horizon_os::fs::write(pack.join("pack.mcmeta"), r#"{"pack":{"description":"Predicate references","pack_format":121,"min_format":[121,0],"max_format":[121,0]}}"#).unwrap();
             let write = |name: &str, value: serde_json::Value| {
-                horizon_os::fs::write(folder.join(format!("{name}.json")), value.to_string()).unwrap();
+                horizon_os::fs::write(folder.join(format!("{name}.json")), value.to_string())
+                    .unwrap();
             };
             write(
                 "pig",

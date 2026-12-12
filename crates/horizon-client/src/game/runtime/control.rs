@@ -357,7 +357,10 @@ impl Game<'_> {
     /// The loading and frame figures of `status` the page keeps (`horizon_status`).
     #[cfg(target_arch = "wasm32")]
     fn web_status(&self) -> Value {
-        let position = self.player.as_ref().map(|p| [p.position.x, p.position.y, p.position.z]);
+        let position = self
+            .player
+            .as_ref()
+            .map(|p| [p.position.x, p.position.y, p.position.z]);
         let (cpu_ms, gpu_ms) = self.frame_stats.recent(15);
         json!({
             "cpu_ms": cpu_ms,

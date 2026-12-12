@@ -1,12 +1,12 @@
 //! A saved player file (`players/data/<uuid>.dat`) read and written whole for native server mods,
 //! for a player who is not online: the vanilla player compound `PlayerDataStorage` keeps.
-use horizon_os::fs::PathExt;
 use super::Game;
 use horizon_client::{
     lan::playerdata,
     save::{read_dat, write_dat},
 };
 use horizon_core::nbt::{Compound, Tag};
+use horizon_os::fs::PathExt;
 use mod_api::OfflinePlayerDataRefusal;
 
 impl Game<'_> {
