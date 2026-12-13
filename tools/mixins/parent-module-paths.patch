@@ -1,0 +1,37 @@
+diff --git a/crates/horizon-mixins-core/src/index.rs b/crates/horizon-mixins-core/src/index.rs
+index 740c0dc..bbdf3e4 100644
+--- a/crates/horizon-mixins-core/src/index.rs
++++ b/crates/horizon-mixins-core/src/index.rs
+@@ -1,4 +1,4 @@
+-use crate::{Diagnostic, Result, diagnostic::io, source};
++use crate::{Diagnostic, Result, diagnostic::io};
+ use quote::ToTokens;
+ use std::{
+     collections::{BTreeMap, BTreeSet},
+@@ -401,7 +401,25 @@ impl Index {
+                                 )
+                                 .file(file));
+                             };
+-                            source::relative(Path::new(&value.value()))?;
++                            // `..` may climb out of the module's folder (Horizon's game has
++                            // such modules): `read` canonicalizes the file and refuses one
++                            // outside the workspace.
++                            let literal = value.value();
++                            if literal.is_empty()
++                                || Path::new(&literal).components().any(|c| {
++                                    !matches!(
++                                        c,
++                                        std::path::Component::Normal(_)
++                                            | std::path::Component::ParentDir
++                                    )
++                                })
++                            {
++                                return Err(Diagnostic::new(
++                                    "E_INVALID_PATH",
++                                    "expected a nonempty relative module path",
++                                )
++                                .file(file));
++                            }
+                             // #[path] on an external item is relative to the containing source directory.
+                             let base = if parent.is_empty() {
+                                 root.join(file).parent().unwrap().to_path_buf()
