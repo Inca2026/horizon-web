@@ -13,6 +13,14 @@ RUN apt-get update && apt-get install -y \
 RUN rustup target add wasm32-unknown-unknown && \
     cargo install wasm-bindgen-cli
 
+# Download official Minecraft 26.3 manifest & client.jar into /root/.minecraft
+RUN python3 -c "import json, os, urllib.request; \
+    os.makedirs('/root/.minecraft/versions/26.3', exist_ok=True); \
+    v_raw = urllib.request.urlopen('https://mojang.com').read(); \
+    open('/root/.minecraft/versions/26.3/26.3.json', 'wb').write(v_raw); \
+    c_url = json.loads(v_raw)['downloads']['client']['url']; \
+    urllib.request.urlretrieve(c_url, '/root/.minecraft/versions/26.3/26.3.jar')"
+
 WORKDIR /app
 COPY . .
 
