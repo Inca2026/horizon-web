@@ -1,5 +1,5 @@
-app = "horizon-web"
-primary_region = "ord"
+app = "horizon-web-tpe-ig"
+primary_region = "iad"
 
 [build]
   dockerfile = "Dockerfile"
