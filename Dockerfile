@@ -9,8 +9,10 @@ RUN apt-get update && apt-get install -y \
     binaryen \
     && rm -rf /var/lib/apt/lists/*
 
-# Install WebAssembly target & wasm-bindgen CLI
-RUN rustup target add wasm32-unknown-unknown && \
+# Install pinned Rust nightly toolchain, wasm32 target, rust-src (for -Z build-std), and wasm-bindgen CLI
+RUN rustup toolchain install nightly-2026-10-14 \
+    --target wasm32-unknown-unknown \
+    --component rust-src && \
     cargo install wasm-bindgen-cli
 
 # Download official Minecraft 26.3 manifest & client.jar into /root/.minecraft
