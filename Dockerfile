@@ -16,7 +16,10 @@ RUN rustup target add wasm32-unknown-unknown && \
 # Download official Minecraft 26.3 manifest & client.jar into /root/.minecraft
 RUN python3 -c "import json, os, urllib.request; \
     os.makedirs('/root/.minecraft/versions/26.3', exist_ok=True); \
-    v_raw = urllib.request.urlopen('https://mojang.com').read(); \
+    m_url = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'; \
+    manifest = json.loads(urllib.request.urlopen(m_url).read()); \
+    v_url = next(v['url'] for v in manifest['versions'] if v['id'] == '26.3'); \
+    v_raw = urllib.request.urlopen(v_url).read(); \
     open('/root/.minecraft/versions/26.3/26.3.json', 'wb').write(v_raw); \
     c_url = json.loads(v_raw)['downloads']['client']['url']; \
     urllib.request.urlretrieve(c_url, '/root/.minecraft/versions/26.3/26.3.jar')"
