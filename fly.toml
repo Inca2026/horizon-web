@@ -1,4 +1,4 @@
-app = "your-horizon-app-name"
+app = "horizon-web"
 primary_region = "ord"
 
 [build]
